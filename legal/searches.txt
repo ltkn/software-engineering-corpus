@@ -1,0 +1,21 @@
+# LibreJustice searches for real decisions outside successions (scripts/fetch_decisions.py).
+# One per line: id | legal_domain codes (comma) | court types (comma: TJ, CA) | query in French.
+# Domain codes are the API's curated tree (openapi.json); a root takes its leaves.
+violences-conjugales | CRIMINEL | CA,TJ | violences volontaires conjoint incapacité totale de travail
+violences-itt | CRIMINEL | CA,TJ | violences volontaires ITT supérieure à huit jours
+violences-mineur | CRIMINEL | CA,TJ | violences habituelles sur mineur de quinze ans
+agression-sexuelle | CRIMINEL | CA,TJ | agression sexuelle
+viol | CRIMINEL | CA | viol cour criminelle départementale
+harcelement-conjugal | CRIMINEL | CA,TJ | harcèlement moral conjoint ou concubin
+menaces | CRIMINEL | CA,TJ | menaces de mort réitérées
+abus-faiblesse | CRIMINEL | CA,TJ | abus de faiblesse personne vulnérable
+interets-civils | CRIMINEL | CA | intérêts civils partie civile déficit fonctionnel souffrances endurées
+civi | | CA,TJ | commission d'indemnisation des victimes d'infractions
+licenciement-harcelement | SOCIAL_DROIT_TRAVAIL | CA | licenciement nul harcèlement moral
+licenciement-bareme | SOCIAL_DROIT_TRAVAIL | CA | licenciement sans cause réelle et sérieuse barème L. 1235-3
+bail-clause-resolutoire | CIVIL_DROIT_LOCATIF | CA,TJ | acquisition clause résolutoire bail d'habitation délais de paiement
+bail-depot-garantie | CIVIL_DROIT_LOCATIF | CA,TJ | restitution du dépôt de garantie
+vices-caches | CIVIL_DROIT_RESPONSABILITE_CONTRATS | CA,TJ | garantie des vices cachés véhicule d'occasion
+accident-circulation | CIVIL_DROIT_RESPONSABILITE | CA,TJ | loi du 5 juillet 1985 accident de la circulation indemnisation
+prestation-compensatoire | CIVIL_DIVORCE_SEPARATION_CORPS | CA | prestation compensatoire
+ordonnance-protection | CIVIL_DROIT_PERSONNES_FAMILLE | CA,TJ | ordonnance de protection violences

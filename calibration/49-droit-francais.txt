@@ -1,0 +1,207 @@
+Goal: Un client me demande qui hérite de son père et dans quelles proportions. Explique-lui la dévolution, chiffres à l'appui.
+Context: Le père est décédé en 2025 sans testament ni donation entre époux. Il laisse son épouse en secondes noces et trois enfants : deux d'un premier mariage, un né du second. L'actif net est de 600 000 euros, dont la résidence principale du couple estimée à 350 000 euros, bien propre du défunt.
+Acceptance: les droits du conjoint survivant en présence d'un enfant non commun (article 757 du code civil : un quart en propriété, sans option pour l'usufruit), la part de chaque enfant, le droit temporaire au logement d'un an (763) et le droit viager au logement (764) avec son délai d'un an pour le réclamer, et ce qui changerait avec une donation au dernier vivant.
+
+---
+
+Goal: Calcule la réserve héréditaire et la quotité disponible, puis dis si les libéralités doivent être réduites et dans quel ordre.
+Context: Défunte veuve, deux enfants. Biens existants au décès : 180 000 euros, dettes 20 000 euros. Donation en avancement de part successorale à l'aîné en 2012 d'un appartement valant aujourd'hui 240 000 euros. Donation hors part successorale à une nièce en 2019 de 60 000 euros en numéraire. Legs de 50 000 euros à une association.
+Acceptance: la réunion fictive de l'article 922 (biens existants moins dettes, plus donations à leur valeur au décès selon leur état à la date de la donation), la réserve des deux enfants (deux tiers, article 913), l'imputation de chaque libéralité, l'ordre de réduction (legs avant donations, puis donations de la plus récente à la plus ancienne, articles 923 et 926), et le montant de l'indemnité de réduction due (article 924).
+
+---
+
+Goal: Mon frère a vidé les comptes de notre mère dans les mois qui ont précédé son décès avec une procuration. Est-ce un recel successoral et que puis-je obtenir ?
+Context: Retraits en espèces de 4 000 à 9 000 euros chaque mois pendant dix-huit mois, alors que la mère vivait en EHPAD dont les frais étaient prélevés sur un autre compte. Le frère dit que c'étaient des cadeaux et n'en a rien dit au notaire lors de la déclaration de succession.
+Acceptance: la distinction entre donation à rapporter, détournement et recel (article 778 du code civil), l'élément intentionnel et sa preuve, la sanction (privation de toute part dans les sommes recelées, et rapport des fruits et revenus depuis l'ouverture de la succession), les mesures pour obtenir les relevés (référé de l'article 145, FICOBA), et la prescription.
+
+---
+
+Goal: Rédige le plan et les passages clés d'une assignation en partage judiciaire qui ne sera pas déclarée irrecevable.
+Context: Trois héritiers en indivision depuis 2021 sur une maison à Aubagne et un compte-titres. Deux réunions chez le notaire ont échoué ; un héritier ne répond plus aux courriers. Le client veut le partage et la licitation de la maison si elle n'est pas attribuable.
+Acceptance: les mentions exigées par l'article 1360 du code de procédure civile (descriptif sommaire du patrimoine, intentions du demandeur quant à la répartition, diligences entreprises en vue d'un partage amiable), le fondement de l'article 815 du code civil, la désignation d'un notaire et d'un juge commis, la demande subsidiaire de licitation (1377), et les pièces à joindre.
+
+---
+
+Goal: Explique à une héritière comment se calcule l'indemnité d'occupation qu'on lui réclame et ce qu'elle peut opposer en retour.
+Context: Elle occupe seule depuis 2019 la maison indivise de ses parents, évaluée à 420 000 euros, valeur locative 1 600 euros par mois. Elle a payé la taxe foncière, l'assurance et refait la toiture pour 28 000 euros. Ses deux frères l'ont assignée en 2026.
+Acceptance: l'article 815-9 du code civil (jouissance privative), la prescription quinquennale de l'article 815-10, l'abattement de précarité habituellement retenu, les dépenses de conservation et d'amélioration remboursables (815-13) et leur évaluation selon le profit subsistant, et un calcul chiffré du compte d'indivision.
+
+---
+
+Goal: Le conjoint survivant demande l'attribution préférentielle du logement familial. Dans quelles conditions l'obtiendra-t-il, et que doit-il payer ?
+Context: Le logement est un bien indivis entre le défunt et son épouse, acquis pendant le mariage sous le régime de la séparation de biens. Les enfants veulent la vente. L'épouse a 74 ans et des revenus modestes.
+Acceptance: les articles 831-2 et 831-3 du code civil (attribution de droit pour le conjoint survivant), l'évaluation au jour le plus proche du partage, la soulte et les délais de paiement que le juge peut accorder, et ce qui se passe si la soulte ne peut pas être payée.
+
+---
+
+Goal: Analyse cette clause d'assurance-vie et dis si les frères et sœurs peuvent faire réintégrer les primes dans la succession.
+Context: Le défunt, 82 ans, a versé 310 000 euros de primes en 2023 sur un contrat dont le bénéficiaire désigné est sa compagne, alors que son patrimoine total était de 420 000 euros et ses revenus de 2 100 euros par mois. Il est mort en 2025 d'une maladie diagnostiquée en 2022. Il laisse deux enfants.
+Acceptance: le principe de l'article L. 132-12 du code des assurances, l'exception des primes manifestement exagérées (L. 132-13) et ses critères (âge, situation patrimoniale et familiale, utilité du contrat au jour du versement), l'éventuelle requalification en donation indirecte, les conséquences pour la réserve, et le régime fiscal (990 I ou 757 B du code général des impôts).
+
+---
+
+Goal: Un héritier hésite à accepter une succession dont il ignore les dettes. Explique-lui ses options et les délais.
+Context: Son père, ancien artisan, est décédé il y a trois mois. Un créancier fiscal s'est déjà manifesté. L'héritier a un enfant mineur.
+Acceptance: les trois options (acceptation pure et simple, à concurrence de l'actif net, renonciation), le délai de quatre mois puis la sommation d'opter (771 et 772 du code civil), les actes qui valent acceptation tacite et ceux qui ne la valent pas, l'effet d'une renonciation pour l'enfant qui vient en représentation, et la prescription de l'option (780).
+
+---
+
+Goal: Prépare un tableau des délais d'un appel en matière de partage successoral devant la cour d'appel, procédure ordinaire, pour une déclaration d'appel faite en 2026.
+Context: L'appelant est représenté ; l'intimé a constitué avocat. Le jugement ordonne le partage et une indemnité d'occupation.
+Acceptance: les délais pour conclure de l'appelant et de l'intimé et l'appel incident, la sanction de chaque retard (caducité, irrecevabilité), l'effet dévolutif et ce que la déclaration d'appel doit viser, la règle des demandes nouvelles (564 du code de procédure civile) et le principe de concentration, en indiquant que la numérotation a changé avec la réforme de l'appel entrée en vigueur le 1er septembre 2024.
+
+---
+
+Goal: Relis cette analyse JSON d'une décision réelle (noms modifiés) et dis ce qui est juste, ce qui est discutable et pourquoi.
+Context: Tribunal judiciaire de Marseille, procédure accélérée au fond, 2026. Deux ex-concubins ont acheté un appartement en 1996 ; en 2018 la mère a donné sa moitié à leur fille par donation-partage. La fille (au chômage) et la mère assignent le père, cité par procès-verbal de recherches infructueuses et non comparant, sur le fondement des articles 815-6 et 815-9 du code civil, pour autoriser la fille à vendre seule le bien pour au moins 115 000 euros, lui attribuer la moitié du prix, et obtenir 2 000 euros au titre de l'article 700. Représentées par Me Thomas VIDAL, barreau de Marseille. Dispositif : autorise la fille à vendre seule à 115 000 euros minimum et à accomplir les actes ; l'autorise à percevoir la part du prix lui revenant ; rejette toute autre demande ; dépens à la charge des demanderesses. Analyse produite : domaine "indivision_autre", nature "jugement_fond", fin "jugement", themes ["indivision", "vente_bien_indivis"], la fille et la mère toutes deux "heritier_proche", camp 1, "obtient_tout", article_700 "rejete", depens "oui" ; le père camp 2, defaillante true.
+Acceptance: un avis motivé sur le domaine (une indivision née d'une donation-partage entre vifs et d'un achat de concubins), sur la qualité de la mère alors qu'elle n'est plus indivisaire, sur "obtient_tout" quand la demande d'attribution de la moitié du prix devient "la part lui revenant", sur l'absence de contradicteur (le chef est-il contesté ?), et la correction proposée de chaque champ discutable.
+
+---
+
+Goal: Explique la différence entre le rapport et la réduction, avec un exemple où les deux s'appliquent à la même donation.
+Context: Un père a donné en 2010 à sa fille, en avancement de part, un terrain valant alors 50 000 euros et 300 000 euros à son décès parce qu'il est devenu constructible. Il laisse deux enfants et peu d'autres biens.
+Acceptance: la valeur du rapport (article 860 du code civil : valeur à l'époque du partage d'après l'état du bien à l'époque de la donation, et le cas de la plus-value due à un fait extérieur), le rapport en valeur et non en nature, la vérification de la réserve, et pourquoi une donation hors part successorale change le résultat.
+
+---
+
+Goal: Un client veut savoir si le testament olographe de sa tante, rédigé six mois avant sa mort, peut être annulé.
+Context: La tante souffrait de troubles cognitifs constatés par un gériatre et était sous curatelle renforcée depuis un an. Le testament lègue tout à son aide-ménagère. Il est daté, signé, entièrement manuscrit.
+Acceptance: les conditions de forme (970 du code civil), l'insanité d'esprit (414-1 et 901) et qui doit la prouver, la capacité de tester sous curatelle (470), l'incapacité de recevoir de certains professionnels (909) et si elle vise une aide-ménagère, l'abus de faiblesse comme voie pénale, et les preuves à réunir.
+
+---
+
+Goal: Explique le droit au logement du conjoint survivant, étape par étape, à une veuve inquiète.
+Context: Son mari est décédé il y a deux mois. Ils vivaient dans un appartement dont il était seul propriétaire, acquis avant le mariage. Ses beaux-enfants veulent qu'elle parte. Pas de testament.
+Acceptance: le droit temporaire d'un an d'ordre public (763 du code civil) et la prise en charge des loyers si le logement est loué, le droit viager d'habitation et d'usage du mobilier (764), le délai d'un an pour le demander (765-1), son imputation sur ses droits successoraux, et ce qu'un testament authentique aurait pu changer.
+
+---
+
+Goal: Je suis avocat d'un héritier. Rédige les conclusions sur la demande de licitation de l'immeuble indivis, en défense.
+Context: La sœur demande la vente aux enchères de la maison familiale, mise à prix 250 000 euros. Mon client propose de racheter sa part et peut financer 180 000 euros. Le notaire a évalué la maison à 380 000 euros.
+Acceptance: la règle de l'article 1377 du code de procédure civile (la licitation suppose des biens non facilement partageables ou attribuables), la demande reconventionnelle d'attribution préférentielle ou de partage en nature, la contestation de la mise à prix, la structure des conclusions (faits, discussion, dispositif récapitulatif conforme à l'article 954) et les pièces.
+
+---
+
+Goal: Liste les incidents de procédure qu'un avocat peut commettre dans un contentieux successoral d'appel, et dis pour chacun qui en supporte la conséquence.
+Context: Je construis une grille de lecture de décisions de cour d'appel en matière de partage.
+Acceptance: caducité de la déclaration d'appel, irrecevabilité des conclusions de l'intimé, demandes nouvelles en appel, prétentions absentes du dispositif, effet dévolutif non opéré, conclusions écartées après clôture, péremption (386 du code de procédure civile), radiation pour défaut de diligence (381) et radiation pour inexécution (524), en distinguant ce qui est imputable à l'avocat et ce qui l'est au client.
+
+---
+
+Goal: Mon compagnon m'a frappée hier soir. J'ai un certificat médical avec cinq jours d'ITT. Qu'est-ce que je peux faire ?
+Context: Ce n'est pas la première fois. Nous avons deux enfants de 4 et 7 ans. Il dit qu'il va partir avec eux si je porte plainte. Je n'ai pas de revenus propres.
+Acceptance: une réponse claire et rassurante en français simple : numéros d'urgence (17, 3919), plainte et qualification (violences par concubin, délit même sous huit jours d'ITT, article 222-13 du code pénal), ordonnance de protection devant le juge aux affaires familiales (515-9 et suivants du code civil) sans attendre la plainte, éviction du conjoint violent, téléphone grave danger, aide juridictionnelle, et ce qu'il advient de l'autorité parentale.
+
+---
+
+Goal: Explique comment l'ITT change la qualification et la peine encourue pour des violences volontaires.
+Context: Trois dossiers : une bagarre entre voisins avec 3 jours d'ITT, un coup de poing dans un bar avec 12 jours d'ITT, une gifle d'un père à son fils de 14 ans sans ITT.
+Acceptance: pour chaque dossier la qualification (R. 625-1, 222-11, 222-13 du code pénal), la juridiction compétente, la peine encourue, les circonstances aggravantes possibles (minorité de quinze ans, ascendant, réunion, ivresse, arme), et la prescription de l'action publique.
+
+---
+
+Goal: Je suis avocat de la défense en comparution immédiate demain matin pour des violences conjugales. Aide-moi à préparer l'audience.
+Context: Prévenu de 34 ans, casier vierge, emploi stable, ITT de 6 jours pour la victime, qui ne souhaite pas se constituer partie civile. Garde à vue de 40 heures, notification des droits à la troisième heure.
+Acceptance: le droit au délai pour préparer la défense et ses conséquences (395 et suivants du code de procédure pénale, détention provisoire ou contrôle judiciaire), les nullités à soulever avant toute défense au fond (385), les garanties de représentation à réunir, les peines probables et les alternatives (sursis probatoire, stage, interdiction de contact), et la manière de plaider.
+
+---
+
+Goal: Une victime d'agression sexuelle survenue il y a neuf ans peut-elle encore porter plainte ?
+Context: Les faits ont été commis par un collègue lors d'un séminaire, sans pénétration. La victime avait 29 ans. Elle a gardé des messages échangés le lendemain.
+Acceptance: la qualification (222-22 et 222-27 du code pénal), le délai de prescription des délits (six ans, article 8 du code de procédure pénale) et son point de départ, les actes qui l'interrompent, ce que la victime peut faire si l'action publique est prescrite (signalement, voie civile, procédure disciplinaire), et la manière de conserver les preuves.
+
+---
+
+Goal: Explique la procédure devant la cour criminelle départementale à une partie civile, victime de viol.
+Context: L'instruction est close, l'accusé est renvoyé pour viol. La victime craint de devoir témoigner en public.
+Acceptance: la compétence de la cour criminelle départementale (crimes punis de quinze ou vingt ans de réclusion commis par un majeur non récidiviste), sa composition, le huis clos de droit sur demande de la victime, le déroulement de l'audience, l'appel devant la cour d'assises, et l'indemnisation (dommages-intérêts, CIVI).
+
+---
+
+Goal: Chiffre les préjudices d'une victime de violences avec séquelles, poste par poste.
+Context: Victime de 31 ans, fracture de la mâchoire, 60 jours de déficit fonctionnel temporaire total puis 90 jours à 25 %, souffrances endurées 3,5/7, préjudice esthétique 2/7, DFP 5 %, arrêt de travail de 4 mois avec une perte de salaire de 3 200 euros après indemnités journalières, frais dentaires restés à charge 2 400 euros.
+Acceptance: un tableau selon la nomenclature Dintilhac avec des montants motivés et réalistes au regard des référentiels usuels, la déduction des débours de la CPAM, la demande au titre de l'article 475-1 du code de procédure pénale, et la saisine de la CIVI si l'auteur est insolvable (706-3).
+
+---
+
+Goal: Mon ex m'envoie des dizaines de messages par jour et me suit sur l'application de localisation. Est-ce du harcèlement ?
+Context: Séparés depuis quatre mois, pas d'enfant. Il ne m'a jamais frappée. Mon médecin m'a prescrit un arrêt de travail de dix jours pour anxiété.
+Acceptance: la qualification de harcèlement par ancien conjoint (222-33-2-1 du code pénal) et l'incidence de l'ITT sur la peine, l'atteinte à la vie privée par géolocalisation, comment constituer les preuves (captures, constat de commissaire de justice), la plainte, l'ordonnance de protection, et le bracelet anti-rapprochement.
+
+---
+
+Goal: Analyse cette décision correctionnelle et extrais-en un JSON : prévenus, qualifications, articles, peines, indemnités.
+Context: Tribunal correctionnel de Toulon, 2026. M. [R] [D] est poursuivi pour violences volontaires ayant entraîné une ITT de 10 jours sur sa concubine (222-11 et 222-12 6° du code pénal) et menaces de mort (222-17). Le parquet requiert 18 mois dont 12 avec sursis probatoire. Le tribunal relaxe pour les menaces, déclare coupable des violences, prononce 12 mois dont 8 avec sursis probatoire pendant 2 ans, obligation de soins, interdiction de contact, et alloue à la partie civile 2 500 euros de préjudice moral, 800 euros de frais médicaux et 1 200 euros au titre de l'article 475-1.
+Acceptance: un JSON avec les parties et leurs rôles (prévenu, partie civile, ministère public), une infraction par qualification avec sa décision, chaque peine avec sa durée en mois et ce qui avait été requis, chaque poste d'indemnisation, et une phrase qui dit si le ministère public a obtenu ce qu'il demandait.
+
+---
+
+Goal: Explique ce qu'est une CRPC et si mon client a intérêt à l'accepter.
+Context: Il est poursuivi pour violences avec ITT de 4 jours commises en état d'ivresse, reconnaît les faits, et le procureur propose 4 mois avec sursis et un stage de sensibilisation. La victime réclame 3 000 euros.
+Acceptance: la procédure (495-7 et suivants du code de procédure pénale), le rôle obligatoire de l'avocat, le délai de réflexion, l'homologation par le juge, la place de la victime et de ses demandes civiles, l'inscription au casier, et les risques si la proposition est refusée.
+
+---
+
+Goal: Un salarié pense avoir été licencié parce qu'il s'est plaint de harcèlement moral. Quelles sont ses chances et que peut-il obtenir ?
+Context: Cadre, 7 ans d'ancienneté, salaire brut de 4 200 euros. Il a écrit aux RH en janvier ; licenciement pour insuffisance professionnelle en avril, sans avertissement préalable. Entreprise de 300 salariés.
+Acceptance: le harcèlement moral (L. 1152-1 du code du travail) et l'aménagement de la charge de la preuve (L. 1154-1), la nullité du licenciement (L. 1152-3) et l'indemnité d'au moins six mois hors barème (L. 1235-3-1), l'alternative du licenciement sans cause réelle et sérieuse et le barème selon l'ancienneté (L. 1235-3), le délai de prescription de douze mois, et la procédure prud'homale.
+
+---
+
+Goal: Mon locataire ne paie plus depuis trois mois. Que dois-je faire, dans quel ordre, et combien de temps cela va prendre ?
+Context: Bail d'habitation vide à Marseille signé en 2022 avec clause résolutoire, caution solidaire du père du locataire. Loyer 850 euros charges comprises.
+Acceptance: le commandement de payer par commissaire de justice et son délai (article 24 de la loi du 6 juillet 1989, dans sa rédaction en vigueur), l'information de la caution, la saisine de la CCAPEX, l'assignation devant le juge des contentieux de la protection, les délais de paiement que le juge peut accorder et la suspension de la clause, l'expulsion, la trêve hivernale (L. 412-6 du code des procédures civiles d'exécution), et un calendrier réaliste.
+
+---
+
+Goal: Mon propriétaire refuse de rendre mon dépôt de garantie deux mois après mon départ. Rédige-moi une mise en demeure et dis-moi ce que je peux réclamer.
+Context: Dépôt de 1 200 euros, état des lieux de sortie conforme à l'entrée, clés rendues le 30 septembre. Logement vide.
+Acceptance: le délai de restitution d'un mois quand l'état des lieux de sortie est conforme (article 22 de la loi du 6 juillet 1989), la majoration de 10 % du loyer mensuel hors charges par mois de retard commencé, la mise en demeure par lettre recommandée, puis la conciliation ou l'injonction de payer, et le modèle de lettre.
+
+---
+
+Goal: J'ai acheté une voiture d'occasion à un garage ; la boîte de vitesses a lâché après trois mois. Vice caché ou garantie de conformité ?
+Context: Véhicule de 2019, 92 000 km, acheté 14 500 euros en 2026. Le garage refuse toute prise en charge. Le devis de réparation est de 4 800 euros.
+Acceptance: la garantie légale de conformité du code de la consommation (L. 217-3 et suivants), la présomption d'antériorité du défaut et sa durée pour un bien d'occasion, la hiérarchie réparation, remplacement, réduction du prix, résolution, la garantie des vices cachés (1641 et 1648 du code civil) comme alternative, l'expertise amiable ou judiciaire, et la stratégie recommandée.
+
+---
+
+Goal: Explique la loi Badinter à un piéton renversé par une voiture et ce qui peut lui être opposé.
+Context: Piéton de 45 ans renversé en traversant hors passage piéton, de nuit. Fracture du tibia. L'assureur du conducteur évoque une faute de la victime.
+Acceptance: l'implication du véhicule, l'indemnisation des dommages corporels du piéton non conducteur sauf faute inexcusable cause exclusive de l'accident (article 3 de la loi du 5 juillet 1985) et ce qu'est une faute inexcusable en jurisprudence, la procédure d'offre de l'assureur et ses délais, l'expertise médicale, et le recours de la CPAM.
+
+---
+
+Goal: Comment le juge fixe-t-il une prestation compensatoire ? Fais une estimation pour ce couple.
+Context: Mariés depuis 22 ans, deux enfants majeurs. Elle a 52 ans, a arrêté de travailler 10 ans pour les enfants, gagne 1 700 euros. Il a 55 ans, gagne 6 800 euros. Patrimoine commun : maison 450 000 euros. Retraites prévisibles très inégales.
+Acceptance: les critères de l'article 271 du code civil, les formes de la prestation (capital, versements échelonnés sur huit ans au plus, rente viagère à titre exceptionnel), au moins deux méthodes de calcul utilisées en pratique avec le résultat chiffré, et la fiscalité.
+
+---
+
+Goal: Explique la différence entre le juge aux affaires familiales et le juge des enfants dans une famille où il y a des violences.
+Context: Une mère victime de violences conjugales, deux enfants. Une enquête sociale est en cours. Le père demande une résidence alternée.
+Acceptance: la compétence du juge aux affaires familiales (autorité parentale, résidence, droit de visite, ordonnance de protection) et celle du juge des enfants (assistance éducative, article 375 du code civil), l'incidence des violences sur l'autorité parentale (378 et suivants, retrait ou suspension), le droit de visite en espace rencontre, et l'articulation avec la procédure pénale.
+
+---
+
+Goal: Traduis en français simple ce dispositif d'arrêt pour un client qui ne comprend pas s'il a gagné.
+Context: « PAR CES MOTIFS, la cour, statuant publiquement, par arrêt contradictoire, infirme le jugement en ce qu'il a fixé l'indemnité d'occupation due par M. [X] à 1 400 euros par mois ; statuant à nouveau de ce chef, fixe l'indemnité d'occupation à 950 euros par mois à compter du 12 mars 2021 ; confirme le jugement pour le surplus ; déboute M. [X] de sa demande d'attribution préférentielle ; dit que les dépens d'appel seront employés en frais privilégiés de partage ; dit n'y avoir lieu à application de l'article 700 du code de procédure civile. » Le client est M. [X], appelant.
+Acceptance: ce qui change et ce qui reste, combien il économise par mois et sur la période, ce que veulent dire « frais privilégiés de partage » et l'absence d'article 700, si un pourvoi en cassation a un sens et dans quel délai, et une conclusion nette : gagné en partie, sur quoi.
+
+---
+
+Goal: Compare les recours d'une victime quand l'auteur des violences est insolvable ou inconnu.
+Context: Victime d'une agression dans la rue, auteur non identifié ; autre dossier : auteur condamné mais insolvable, 8 000 euros alloués.
+Acceptance: la CIVI (706-3 du code de procédure pénale) et ses conditions (incapacité totale de travail d'au moins un mois ou infractions sexuelles, ou conditions de ressources pour les préjudices moindres), le délai pour la saisir, le SARVI pour les condamnations non payées, le rôle du FGTI, et le parcours concret dans chaque dossier.
+
+---
+
+Goal: Explique les obligations d'un avocat sur ses honoraires dans un dossier de succession conflictuelle.
+Context: Un client veut un forfait plus un honoraire de résultat sur ce qu'il récupérera dans le partage. Le dossier peut durer quatre ans.
+Acceptance: la convention d'honoraires obligatoire (article 10 de la loi du 31 décembre 1971), l'honoraire de résultat complémentaire et l'interdiction du pacte de quota litis pur, la provision et les factures intermédiaires, la contestation devant le bâtonnier, et un modèle de clause.
+
+---
+
+Goal: Fais une fiche de vocabulaire juridique de la succession et du partage pour un développeur qui construit un outil d'analyse de décisions.
+Context: Il doit classer automatiquement des décisions de cours d'appel et confond souvent indivision, partage, licitation, liquidation, rapport, réduction et récompense.
+Acceptance: une définition courte et exacte de chaque terme avec l'article du code civil ou du code de procédure civile qui le fonde, un exemple de phrase où il apparaît dans un dispositif, et les pièges de classement (liquidation du régime matrimonial du défunt avant le partage, indivision entre concubins, divorce rangé sous le même intitulé).

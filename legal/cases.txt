@@ -1,0 +1,48 @@
+# Fictional French court decisions the model writes (prep stage `legal`, with a served model),
+# then analyses with legal/prompts/contentieux-v1. One case per line: "id: description".
+# Each case is written --legal-synth-variants times with different facts. Real articles only.
+violences-conjugales-ci: tribunal correctionnel, comparution immédiate, violences volontaires par conjoint ayant entraîné une ITT de 10 jours (222-11, 222-12 6°), prévenu en récidive légale, partie civile constituée à l'audience, emprisonnement partiellement assorti d'un sursis probatoire avec interdiction de contact
+violences-conjugales-relaxe: tribunal correctionnel, violences par ancien concubin sans ITT (222-13 6°), versions contradictoires, certificat médical tardif, relaxe au bénéfice du doute et partie civile déboutée
+violences-itt-contravention: tribunal de police, violences volontaires ayant entraîné une ITT de 3 jours sans circonstance aggravante (R. 625-1), rixe de voisinage, amende et dommages-intérêts
+violences-reunion-arme: tribunal correctionnel, violences en réunion avec usage d'une arme par destination ayant entraîné une ITT de 21 jours, deux prévenus, partage de responsabilité civile in solidum, renvoi sur intérêts civils après expertise médicale
+violences-mineur-habituelles: tribunal correctionnel, violences habituelles sur mineur de quinze ans par un ascendant (222-14), administrateur ad hoc partie civile, retrait de l'autorité parentale discuté
+violences-personne-depositaire: tribunal correctionnel, violences sur un agent de la SNCF dans l'exercice de ses fonctions, ITT de 5 jours, prévenu sans avocat qui reconnaît les faits
+violences-appel-peine: chambre des appels correctionnels, appel du prévenu et appel incident du ministère public sur la peine seule pour des violences conjugales, aggravation de la peine, confirmation des intérêts civils
+violences-nullite-gav: tribunal correctionnel, exception de nullité de la garde à vue (notification tardive des droits) soulevée avant toute défense au fond, annulation partielle de la procédure
+violences-crpc: homologation d'une comparution sur reconnaissance préalable de culpabilité pour violences avec ITT de 6 jours en état d'ivresse, peine proposée par le procureur, victime avisée
+agression-sexuelle-transports: tribunal correctionnel, agression sexuelle dans les transports en commun (222-22, 222-27), vidéosurveillance, inscription au FIJAIS, préjudice moral de la victime
+agression-sexuelle-travail: tribunal correctionnel, agression sexuelle et harcèlement sexuel (222-33) par un supérieur hiérarchique, employeur cité comme civilement responsable, indemnisation poste par poste
+agression-sexuelle-relaxe: chambre des appels correctionnels, appel de la partie civile seule après relaxe pour agression sexuelle, la cour statue sur les seuls intérêts civils à partir d'une faute civile démontrée
+viol-cour-criminelle: cour criminelle départementale, viol sur personne vulnérable (222-23, 222-24), accusé qui conteste le défaut de consentement, réclusion criminelle, suivi socio-judiciaire, inscription FIJAIS
+viol-assises-appel: cour d'assises statuant en appel, viol aggravé par ascendant sur mineur, partie civile mineure devenue majeure, prescription de l'action publique discutée et écartée
+atteinte-mineur-numerique: tribunal correctionnel, corruption de mineur et propositions sexuelles par voie électronique à un mineur de quinze ans (227-22-1), saisie du matériel informatique, interdiction d'activité au contact de mineurs
+harcelement-conjugal: tribunal correctionnel, harcèlement moral par ancien conjoint (222-33-2-1) avec ITT de 9 jours, messages et géolocalisation, bracelet anti-rapprochement
+harcelement-moral-travail-penal: tribunal correctionnel, harcèlement moral au travail (222-33-2) par un gérant, plusieurs salariés parties civiles, société poursuivie comme personne morale
+cyberharcelement-meute: tribunal correctionnel, harcèlement en ligne par plusieurs auteurs (222-33-2-2), comptes anonymes identifiés par réquisitions, peines différenciées par prévenu
+menaces-mort-voisin: tribunal correctionnel, menaces de mort réitérées (222-17) et dégradations, comparution par convocation par OPJ, sursis probatoire avec obligation de soins
+ordonnance-protection: juge aux affaires familiales, ordonnance de protection (515-9 et 515-11 du code civil), interdiction de contact, attribution du logement, exercice de l'autorité parentale, durée de douze mois
+civi-indemnisation: commission d'indemnisation des victimes d'infractions, victime de violences volontaires avec incapacité permanente partielle, liquidation selon la nomenclature Dintilhac, provision déduite, FGTI
+interets-civils-expertise: tribunal correctionnel statuant sur intérêts civils après expertise, victime d'une agression avec DFP de 8 %, contestation par l'assureur du prévenu de plusieurs postes
+escroquerie-personne-agee: tribunal correctionnel, abus de faiblesse (223-15-2) et abus de confiance au préjudice d'une personne âgée par une aide à domicile, héritiers parties civiles après le décès
+vol-violences-reunion: tribunal pour enfants, vol avec violences en réunion par deux mineurs, mesures éducatives et peines, responsabilité civile des parents
+licenciement-harcelement-nul: conseil de prud'hommes, licenciement nul consécutif à un harcèlement moral (L. 1152-1, L. 1235-3-1 du code du travail), indemnité au moins égale à six mois de salaire, rappel d'heures supplémentaires
+licenciement-bareme: chambre sociale d'une cour d'appel, licenciement sans cause réelle et sérieuse, application du barème de l'article L. 1235-3 selon l'ancienneté, réformation partielle
+harcelement-sexuel-prudhommes: conseil de prud'hommes, harcèlement sexuel et manquement à l'obligation de sécurité de l'employeur, prise d'acte de la rupture produisant les effets d'un licenciement nul
+rupture-conventionnelle-vice: conseil de prud'hommes, nullité d'une rupture conventionnelle (L. 1237-11) signée sous la pression dans un contexte de harcèlement
+bail-clause-resolutoire: juge des contentieux de la protection, référé, acquisition de la clause résolutoire d'un bail d'habitation (article 24 de la loi du 6 juillet 1989), délais de paiement, suspension des effets, expulsion différée par la trêve hivernale
+bail-depot-garantie: juge des contentieux de la protection, restitution du dépôt de garantie (article 22 de la loi du 6 juillet 1989), majoration de 10 % par mois de retard, retenues pour dégradations contestées sur état des lieux
+bail-conge-vente: tribunal judiciaire, validité d'un congé pour vendre (article 15 de la loi du 6 juillet 1989) délivré à un locataire âgé, droit de préemption, nullité du congé
+bail-commercial-loyer: tribunal judiciaire, révision du loyer d'un bail commercial et commandement visant la clause résolutoire délivré de mauvaise foi
+vice-cache-vehicule: tribunal judiciaire, action en garantie des vices cachés (1641 et 1648 du code civil) contre le vendeur professionnel d'un véhicule d'occasion, expertise, résolution de la vente et dommages-intérêts
+conformite-consommateur: tribunal judiciaire, garantie légale de conformité (L. 217-3 du code de la consommation) pour une cuisine équipée, réparation ou remplacement, réduction du prix
+credit-forclusion: juge des contentieux de la protection, crédit à la consommation, forclusion biennale (R. 312-35 du code de la consommation) soulevée d'office, déchéance du droit aux intérêts
+accident-circulation-badinter: tribunal judiciaire, accident de la circulation impliquant un piéton (loi du 5 juillet 1985), faute inexcusable écartée, assureur condamné, liquidation du préjudice corporel avec recours de la CPAM
+responsabilite-medicale: tribunal judiciaire, faute d'un chirurgien libéral, perte de chance, expertise, ONIAM mis hors de cause, indemnisation des proches
+morsure-chien-1243: tribunal judiciaire, responsabilité du gardien d'un animal (1243 du code civil) après une morsure d'enfant, préjudice esthétique et souffrances endurées
+divorce-prestation-compensatoire: juge aux affaires familiales, divorce pour altération définitive du lien conjugal, prestation compensatoire (270 et 271 du code civil) sous forme de capital, attribution du domicile
+residence-enfants-violences: chambre de la famille d'une cour d'appel, résidence des enfants et droit de visite en espace rencontre après des violences conjugales, autorité parentale exclusive
+contribution-entretien: juge aux affaires familiales, révision de la contribution à l'entretien et à l'éducation des enfants (371-2 du code civil) après perte d'emploi du débiteur
+succession-recel-assurance-vie: tribunal judiciaire, recel successoral (778 du code civil) d'une donation dissimulée et primes d'assurance-vie manifestement exagérées (L. 132-13 du code des assurances), réintégration à l'actif
+succession-reduction-legs: cour d'appel, action en réduction d'un legs universel portant atteinte à la réserve de trois enfants (912, 913, 920 du code civil), indemnité de réduction calculée sur la valeur au jour du partage
+succession-attribution-preferentielle: tribunal judiciaire, partage judiciaire, attribution préférentielle du logement au conjoint survivant (831-2 du code civil), indemnité d'occupation (815-9) et créances entre indivisaires (815-13)
+succession-licitation-1360: tribunal judiciaire, assignation en partage déclarée irrecevable faute de descriptif du patrimoine et des diligences en vue d'un partage amiable (article 1360 du code de procédure civile)

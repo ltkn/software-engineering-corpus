@@ -296,6 +296,12 @@
       "blocks": 30,
       "tokens": "est ~2.4k (pre-check 12.9 KB, ~80/block, 2026-11-11)",
       "share": 2.5
+    },
+    {
+      "id": "49-droit-francais",
+      "blocks": 35,
+      "tokens": "est ~4.7k (pre-check 25.5 KB, task-first prompts in French, 2026-12-03); prompt group legal, not corpus",
+      "share": 3.0
     }
   ],
   "ledger": "populate at implementation: one entry per baseline {name, version, status, as-of, source}. Stamped now: MITRE ATT&CK Enterprise v19.2 {status: current, as-of: 2026-10-07, source: attack.mitre.org} — the technique-ID vocabulary for 31 and 08.",

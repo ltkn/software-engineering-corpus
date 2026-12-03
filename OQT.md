@@ -238,7 +238,7 @@ scripts/oqt_pipeline.sh status v1          # which stage, how long, last lines
 tail -f ~/oqup/runs/v1/pipeline.log        # one line per stage start/end
 ```
 
-The stages are: `preflight` → `extract` → `derive` → `seed` → `agent` → `generate` → `render` → `build` → `score`, then `agent-eval` when asked (`OQT_AGENT_EVAL=1`).
+The stages are: `preflight` → `extract` → `derive` → `seed` → `legal` → `agent` → `generate` → `render` → `build` → `score`, then `agent-eval` when asked (`OQT_AGENT_EVAL=1`).
 
 ## Agent sessions and long context
 
@@ -248,6 +248,24 @@ Two parts of the calibration text are there specifically for agentic coding:
 - **Long windows.** Agent sessions and chained conversations become 32k-token windows (25% of the calibration tokens) that start at the beginning of a document. That is where Qwen3.8-Flash-Next's sparse attention actually selects, which short windows never exercise. The build log line `calibration windows` shows the split.
 
 To add your own task: copy a folder in `agent_tasks/tasks`, change `task.json` and `repo/`, add the fixed files under `solution/`, and run `agent_tasks/verify_tasks.sh <task-id>`.
+
+## French law (the legal group)
+
+The quant also serves a French court-decision analysis app (successions, partage, indivision), so 15% of the mix (`legal=15`) is French law. The `legal` group has three parts:
+
+- **Analyses of decisions, half of the legal budget.** Each one is a request sent exactly as the app sends it: the system prompt from `legal/prompts/<version>/` (`prompt.md` followed by `schema.json` as compact JSON), the decision as `Décision :` plus its text, at maximum effort. Real decisions take 70% of this half and fictional ones 30%.
+  - **Real succession decisions** use `succession-v4`. Export them once to a local file that never enters the repository:
+    `python3 scripts/export_decisions.py --ssh <db host> --db <database> --schema <schema>` → `~/oqup/legal/decisions.jsonl` (mode 600). The legal stage takes `--legal-decisions` of them (120 by default; 80% ruling on the merits).
+  - **Real decisions in other areas** (assaults, sexual offences, harassment, labour, leases, consumer, accidents, family) use `contentieux-v1`. Fetch them from LibreJustice with your free key, one request at a time, stopping at the first 429:
+    `LJ_API_KEY=ljk_... python3 scripts/fetch_decisions.py` → `~/oqup/legal/decisions-other.jsonl`. The searches are listed in `legal/searches.txt`.
+  - **Fictional decisions** also use `contentieux-v1`. The served model writes them, thinking off, from `legal/cases.txt` (two per case). They are the input, not calibration text; only the analysis is calibrated on.
+- **French legal questions, the other half.** These come from `seeds/legal.txt` (the model writes the questions, in French) and from `calibration/49-droit-francais.txt` (task-first prompts written in French).
+
+Real decisions are **anonymised before they are written** (`scripts/legal_anon.py`, run by both scripts). Lawyers and their firms, judges, clerks, notaries and experts get invented names. The same person gets the same invented name throughout a decision, so the analysis still finds its lawyers, and the bars and court seats stay true. Parties are already pseudonymised by the courts. Any decision where a name might survive is left out (about 1% of the succession export, 15% of the LibreJustice fetch), and the legal stage never uses a decision that is not marked anonymised. To anonymise an older export: `python3 scripts/legal_anon.py ~/oqup/legal/decisions.jsonl`.
+
+**On the build Mac:** the anonymised files live in a separate **private** git repository, never this one (this one is public). Clone it once into `~/oqup/legal` with `git clone <private data repo> ~/oqup/legal`, and run `git -C ~/oqup/legal pull` after a refresh. A run needs no LibreJustice key and no database: the stage only reads those files. Refreshing the data (the two scripts above, then commit and push in `~/oqup/legal`) is done wherever the key or the database is reachable.
+
+Without the local files, the stage still runs on fictional decisions, seeds and file 49, and says so in its log. A different folder can be set with `OQT_LEGAL_DIR`. Held-out legal conversations go to `heldout-oqt-legal.txt`, so M3 scores the quant on French law separately.
 
 ## How close is the quant to the original? (M3)
 
@@ -421,8 +439,9 @@ Put them in front of the command, for example `BUDGET_TOKENS=500000 scripts/oqt_
 | `CONCURRENCY` | `1` | Parallel requests while generating. 1 uses the least memory; batching can raise total speed, so try 2 if memory allows and compare the pilot's estimate. Changing it never regenerates answers. |
 | `AGENT_CONCURRENCY` | `CONCURRENCY` | Agent sessions run at the same time |
 | `OQT_PROFILE` | `profile` | `profile`: your corpus plus generic and broad prompts. `generic`: no corpus (the comparison arm) |
-| `OQT_MIX` | `corpus=55,agent=25,generic=15,broad=5` | Calibration mix, tuned for coding. `corpus`, `generic` and `broad` split the generated answers (normalized among themselves); `agent` is the share of agent sessions in the calibration bundle, which render reaches by subsampling sessions or repeating them (at most 3 copies each; the render log shows the share reached). Leave `agent` out to put every session in once, as before 2026-11-14. `OQT_MIX=corpus=100` uses only your corpus and skips the seed stage |
-| `PROMPTS_PER_SEED` | `8` | Prompts the model writes per seed in `seeds/generic.txt` and `seeds/broad.txt` |
+| `OQT_MIX` | `corpus=47,agent=21,legal=15,generic=13,broad=4` | Calibration mix: coding plus French law (see French law). `corpus`, `legal`, `generic` and `broad` split the generated answers (normalized among themselves); `agent` is the share of agent sessions in the calibration bundle, which render reaches by subsampling sessions or repeating them (at most 3 copies each; the render log shows the share reached). Leave `agent` out to put every session in once, as before 2026-11-14. `OQT_MIX=corpus=100` uses only your corpus and skips the seed stage |
+| `PROMPTS_PER_SEED` | `8` | Prompts the model writes per seed in `seeds/generic.txt`, `seeds/broad.txt` and `seeds/legal.txt` |
+| `OQT_LEGAL_DIR` | `~/oqup/legal` | Local decision exports for the legal group (`decisions.jsonl`, `decisions-other.jsonl`); never in the repository |
 | `OQT_AGENT=0` | on | Skip agent sessions (always skipped for the generic arm) |
 | `AGENT_SAMPLES` | `2` | Agent sessions per task in `agent_tasks/tasks` |
 | `OQT_LONG_SHARE` | `0.25` | Share of calibration tokens in long windows (`0` = off) |
@@ -473,6 +492,7 @@ The pipeline log says which stage failed and shows the last lines of that stage'
 | The quant (with `build.json`, `oqt_report.json`) | `~/models-out/<Model>-oQ<level>t-<name>/` |
 | Pipeline log, state, per-stage logs | `~/oqup/runs/<name>/` |
 | Prompts, answers (cached per request) | `~/oqup/runs/<name>/prep/` |
+| Court decisions for the legal group (anonymised; a clone of the private data repository) | `~/oqup/legal/` |
 | Calibration text used for the build | `~/oqup/runs/<name>/bundle.txt` |
 | Scores of the run (M3, PPL, agent eval, routing protection, generation speed, settings) | `~/oqup/runs/<name>/result.json` |
 | The last bench | `~/oqup/runs/bench/bench.json` |

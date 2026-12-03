@@ -13,7 +13,10 @@
 #   preflight  checks: oMLX branch, source model, the model that writes answers, disk, RAM
 #   extract    corpus blocks -> prompts                       (offline, seconds)
 #   derive     model writes the questions for knowledge cards (oMLX server)
-#   seed       model writes generic and broad prompts from seeds/*.txt (oMLX server)
+#   seed       model writes generic, broad and legal prompts from seeds/*.txt (oMLX server)
+#   legal      French court decisions -> analysis requests: real ones from local exports
+#              (scripts/export_decisions.py, scripts/fetch_decisions.py), fictional ones
+#              the model writes from legal/cases.txt (oMLX server)
 #   agent      model works as a coding agent on agent_tasks/ in Docker sandboxes (oMLX server)
 #   generate   model answers the prompts, thinking on         (oMLX server, hours)
 #   render     answers -> one calibration file in the chat template
@@ -61,13 +64,14 @@
 #   CONCURRENCY=1          parallel requests to the server (1: one request at a
 #                          time, least memory; try 2 if the Mac has headroom)
 #   AGENT_CONCURRENCY      parallel agent sessions (default: CONCURRENCY)
-#   OQT_PROFILE=profile    'profile' = corpus + generic + broad prompts; 'generic' = no
+#   OQT_PROFILE=profile    'profile' = corpus + legal + generic + broad prompts; 'generic' = no
 #                          corpus (the comparison arm). Answers are cached in
 #                          ~/oqup/prep-cache, so a second run with the other profile
 #                          only generates what is missing.
-#   OQT_MIX=corpus=55,agent=25,generic=15,broad=5   token shares: corpus, generic and broad
-#                          answers split the budget; agent is the share of agent sessions
-#                          in the calibration bundle (repeated or subsampled to reach it)
+#   OQT_MIX=corpus=47,agent=21,legal=15,generic=13,broad=4   token shares: corpus, legal,
+#                          generic and broad answers split the budget; agent is the share of
+#                          agent sessions in the calibration bundle (repeated or subsampled)
+#   OQT_LEGAL_DIR=~/oqup/legal  local decision exports for the legal group (never in git)
 #   PROMPTS_PER_SEED=8     prompts the model writes per seed
 #   OQT_AGENT=1            agent sessions (needs Docker; skipped for OQT_PROFILE=generic)
 #   AGENT_SAMPLES=2        sessions per agent task
@@ -161,17 +165,23 @@ OQT_HOLDOUT_SHARE="${OQT_HOLDOUT_SHARE:-0.05}"
 AGENT_TASKS="${OQT_AGENT_TASKS:-}"
 AGENT_SANDBOX="${OQT_AGENT_SANDBOX:-docker}"
 OQT_PROFILE="${OQT_PROFILE:-profile}"
-OQT_MIX="${OQT_MIX:-corpus=55,agent=25,generic=15,broad=5}"
+OQT_MIX="${OQT_MIX:-corpus=47,agent=21,legal=15,generic=13,broad=4}"
+OQT_LEGAL_DIR="${OQT_LEGAL_DIR:-$OQUP/legal}"
 PROMPTS_PER_SEED="${PROMPTS_PER_SEED:-8}"
 case "$OQT_PROFILE" in profile|generic) ;; *) echo "OQT_PROFILE must be profile or generic" >&2; exit 2 ;; esac
-# Seed prompts are needed only when the mix gives weight to generic or broad
-# prompts (OQT_MIX=corpus=100 means corpus prompts only, and no seed stage).
-NEED_SEEDS="$(python3 -c '
+# Seed prompts are needed only when the mix gives weight to generic, broad or legal
+# prompts (OQT_MIX=corpus=100 means corpus prompts only, and no seed stage); the legal
+# stage only when it gives weight to legal prompts.
+mix_needs() { # <groups...>: 1 when the mix gives weight to one of them in this profile
+    python3 -c '
 import sys
 w = {k.strip(): float(v) for k, _, v in (p.partition("=") for p in sys.argv[1].split(",")) if v}
-groups = ("generic", "broad") if sys.argv[2] == "generic" else ("corpus", "generic", "broad")
-print(1 if any(w.get(g, 0) > 0 for g in ("generic", "broad") if g in groups) else 0)
-' "$OQT_MIX" "$OQT_PROFILE")"
+groups = ("generic", "broad") if sys.argv[2] == "generic" else ("corpus", "legal", "generic", "broad")
+print(1 if any(w.get(g, 0) > 0 for g in sys.argv[3:] if g in groups) else 0)
+' "$OQT_MIX" "$OQT_PROFILE" "$@"
+}
+NEED_SEEDS="$(mix_needs generic broad legal)"
+NEED_LEGAL="$(mix_needs legal)"
 export OMLX_REPO VENV_PY OQUP MODELS_OUT
 
 usage() { sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
@@ -471,7 +481,10 @@ D_DERIVE="$(printf '%s|%s|%s' "$D_EXTRACT" "$GEN_ID" "$( { cat "$GENERATOR/confi
 D_SEED="$(printf '%s|%s|%s|%s' "$( cat "$CORPUS_REPO"/seeds/*.txt | hash_of)" "$PREP_SHA" "$GEN_ID" "$PROMPTS_PER_SEED" | hash_of)"
 D_AGENT="$(printf '%s|%s|%s|%s|%s' "$( { find "${AGENT_TASKS:-$CORPUS_REPO/agent_tasks/tasks}" -type f -print0 | sort -z | xargs -0 cat; cat "$CORPUS_REPO/scripts/agent_harness.py"; } | hash_of)" \
     "$PREP_SHA" "$GEN_ID" "$EFFORT_MIX" "$AGENT_SAMPLES" | hash_of)"
-D_GENERATE="$(printf '%s|%s|%s|%s|%s|%s|%s|%s' "$D_DERIVE" "$D_SEED" "$BUDGET_TOKENS" "$EFFORT_MIX" \
+# The local decision exports count by size and date (they are large and never edited in place).
+D_LEGAL="$(printf '%s|%s|%s|%s' "$( { find "$CORPUS_REPO/legal" -type f -print0 | sort -z | xargs -0 cat; \
+    ls -lT "$OQT_LEGAL_DIR"/decisions*.jsonl 2>/dev/null; } | hash_of)" "$PREP_SHA" "$GEN_ID" "$OQT_LEGAL_DIR" | hash_of)"
+D_GENERATE="$(printf '%s|%s|%s|%s|%s|%s|%s|%s|%s' "$D_DERIVE" "$D_SEED" "$([ "$NEED_LEGAL" = 1 ] && echo "$D_LEGAL" || echo none)" "$BUDGET_TOKENS" "$EFFORT_MIX" \
     "${MAX_TOKENS:-16384}" "$OQT_PROFILE" "$OQT_MIX" "$([ "$OQT_AGENT" = 1 ] && echo "$D_AGENT" || echo none)" | hash_of)"
 D_RENDER="$(printf '%s|%s|%s|%s|%s' "$D_GENERATE" "$( cat "$SRC"/tokenizer*.json "$SRC"/*.jinja 2>/dev/null | hash_of)" "$OQT_LONG_LEN" "$OQT_HOLDOUT_SHARE" "$OQT_MIX" | hash_of)"
 
@@ -553,6 +566,7 @@ fi
 run_stage extract "$D_EXTRACT" python3 "$PREP" extract --out "$PREP_OUT"
 
 if ! is_done derive "$D_DERIVE" || { [ "$NEED_SEEDS" = 1 ] && ! is_done seed "$D_SEED"; } \
+        || { [ "$NEED_LEGAL" = 1 ] && ! is_done legal "$D_LEGAL"; } \
         || { [ "$OQT_AGENT" = 1 ] && ! is_done agent "$D_AGENT"; } || ! is_done generate "$D_GENERATE"; then
     start_server
 fi
@@ -562,7 +576,16 @@ if [ "$NEED_SEEDS" = 1 ]; then
     run_stage seed "$D_SEED" python3 "$PREP" seed --out "$PREP_OUT" --cache-root "$CACHE_ROOT" \
         --model "$GEN_ID" "${PM[@]}" --server "$SERVER" --concurrency "$CONCURRENCY" --prompts-per-seed "$PROMPTS_PER_SEED"
 else
-    log "seed: skipped (OQT_MIX gives no weight to generic or broad prompts)"
+    log "seed: skipped (OQT_MIX gives no weight to generic, broad or legal prompts)"
+fi
+if [ "$NEED_LEGAL" = 1 ]; then
+    run_stage legal "$D_LEGAL" python3 "$PREP" legal --out "$PREP_OUT" --cache-root "$CACHE_ROOT" \
+        --model "$GEN_ID" "${PM[@]}" --server "$SERVER" --concurrency "$CONCURRENCY" \
+        --legal-decisions-file "$OQT_LEGAL_DIR/decisions.jsonl" \
+        --legal-other-file "$OQT_LEGAL_DIR/decisions-other.jsonl"
+else
+    rm -f "$PREP_OUT/legal_prompts.jsonl"
+    log "legal: skipped (OQT_MIX gives no weight to legal prompts)"
 fi
 # agent_sessions <out dir> <cache root> <served model>: every agent task, AGENT_SAMPLES times.
 agent_sessions() {

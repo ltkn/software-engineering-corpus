@@ -1,0 +1,437 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "domaine",
+    "nature",
+    "fin_du_litige",
+    "themes",
+    "enjeu_principal",
+    "montant_enjeu_eur",
+    "resume_decision",
+    "parties",
+    "chefs",
+    "incidents_diligence"
+  ],
+  "properties": {
+    "domaine": {
+      "type": "string",
+      "enum": [
+        "succession",
+        "regime_matrimonial",
+        "divorce",
+        "indivision_autre",
+        "non_precise",
+        "autre"
+      ]
+    },
+    "nature": {
+      "type": "string",
+      "enum": [
+        "jugement_fond",
+        "arret_fond",
+        "refere",
+        "ordonnance_juge_commis",
+        "ordonnance_mise_en_etat",
+        "homologation_transaction",
+        "desistement",
+        "caducite",
+        "radiation",
+        "irrecevabilite_appel",
+        "autre"
+      ]
+    },
+    "fin_du_litige": {
+      "type": "string",
+      "enum": [
+        "jugement",
+        "accord",
+        "abandon",
+        "sanction_procedurale",
+        "en_cours",
+        "inconnu"
+      ]
+    },
+    "themes": {
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "type": "string",
+        "enum": [
+          "partage_judiciaire",
+          "ouverture_operations_partage",
+          "partage_amiable",
+          "notaire_commis",
+          "juge_commis",
+          "etat_liquidatif",
+          "homologation_partage",
+          "indivision",
+          "indemnite_occupation",
+          "comptes_indivision",
+          "creances_entre_indivisaires",
+          "licitation",
+          "vente_bien_indivis",
+          "attribution_preferentielle",
+          "rapport_donation",
+          "reduction_reserve",
+          "recel_successoral",
+          "penalites",
+          "astreinte",
+          "qualite_heritier",
+          "conjoint_survivant",
+          "creances_succession",
+          "fiscalite_succession",
+          "testament_legs",
+          "assurance_vie",
+          "tutelle_curatelle",
+          "habilitation_familiale",
+          "administrateur_provisoire",
+          "mandataire_successoral",
+          "expertise_evaluation",
+          "mesure_instruction_145",
+          "regime_matrimonial",
+          "execution_provisoire",
+          "autre"
+        ]
+      }
+    },
+    "enjeu_principal": {
+      "type": "string",
+      "maxLength": 2000
+    },
+    "montant_enjeu_eur": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "resume_decision": {
+      "type": "string",
+      "maxLength": 6000
+    },
+    "parties": {
+      "type": "array",
+      "maxItems": 60,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "libelle",
+          "qualite_partie",
+          "position",
+          "camp",
+          "defaillante",
+          "attitude",
+          "issue_partie",
+          "depens",
+          "article_700",
+          "extrait_dispositif",
+          "avocats"
+        ],
+        "properties": {
+          "libelle": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "qualite_partie": {
+            "type": "string",
+            "enum": [
+              "heritier_proche",
+              "societe_familiale",
+              "professionnel_succession",
+              "banque_assureur",
+              "autre_personne_morale",
+              "autre_personne_physique"
+            ]
+          },
+          "position": {
+            "type": "string",
+            "enum": [
+              "demandeur",
+              "defendeur",
+              "appelant",
+              "intime",
+              "intervenant",
+              "autre"
+            ]
+          },
+          "camp": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "defaillante": {
+            "type": "boolean"
+          },
+          "attitude": {
+            "type": "string",
+            "enum": [
+              "demande",
+              "conteste",
+              "s_en_rapporte",
+              "accepte",
+              "sans_conclusions",
+              "inconnu"
+            ]
+          },
+          "issue_partie": {
+            "type": "string",
+            "enum": [
+              "obtient_tout",
+              "obtient_majorite",
+              "obtient_minorite",
+              "obtient_rien",
+              "sans_objet",
+              "inconnu"
+            ]
+          },
+          "depens": {
+            "type": "string",
+            "enum": [
+              "oui",
+              "non",
+              "partage",
+              "frais_de_partage",
+              "inconnu"
+            ]
+          },
+          "article_700": {
+            "type": "string",
+            "enum": [
+              "obtenu",
+              "condamnee",
+              "rejete",
+              "non_demande",
+              "inconnu"
+            ]
+          },
+          "extrait_dispositif": {
+            "type": "string",
+            "maxLength": 3000
+          },
+          "avocats": {
+            "type": "array",
+            "maxItems": 10,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "nom",
+                "cabinet",
+                "barreau",
+                "role_avocat",
+                "note_avocat"
+              ],
+              "properties": {
+                "nom": {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                "cabinet": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 300
+                },
+                "barreau": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 100
+                },
+                "role_avocat": {
+                  "type": "string",
+                  "enum": [
+                    "unique",
+                    "postulant",
+                    "plaidant"
+                  ]
+                },
+                "note_avocat": {
+                  "type": "string",
+                  "maxLength": 3000
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "chefs": {
+      "type": "array",
+      "maxItems": 30,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "objet",
+          "camp_demandeur",
+          "camps_opposes",
+          "importance",
+          "resultat",
+          "motif_rejet",
+          "montant_demande",
+          "montant_accorde"
+        ],
+        "properties": {
+          "objet": {
+            "type": "string",
+            "enum": [
+              "ouverture_partage",
+              "designation_notaire_juge",
+              "homologation_etat_liquidatif",
+              "evaluation_masse",
+              "licitation_vente",
+              "attribution_preferentielle",
+              "indemnite_occupation",
+              "creances_indivision",
+              "recompenses_regime_matrimonial",
+              "rapport_donation",
+              "reduction_liberalites",
+              "recel_successoral",
+              "validite_testament",
+              "delivrance_legs",
+              "validite_donation_acte",
+              "assurance_vie",
+              "qualite_heritier",
+              "droits_conjoint",
+              "creance_contre_succession",
+              "avance_provision",
+              "mesure_instruction",
+              "administration_succession",
+              "autorisation_acte",
+              "responsabilite",
+              "protection_majeur",
+              "divorce_effets",
+              "execution_provisoire",
+              "exception_procedure",
+              "autre"
+            ]
+          },
+          "camp_demandeur": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "camps_opposes": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "importance": {
+            "type": "string",
+            "enum": [
+              "principale",
+              "secondaire"
+            ]
+          },
+          "resultat": {
+            "type": "string",
+            "enum": [
+              "accorde",
+              "accorde_majorite",
+              "accorde_minorite",
+              "rejete",
+              "irrecevable",
+              "non_tranche",
+              "sans_objet"
+            ]
+          },
+          "motif_rejet": {
+            "type": "string",
+            "enum": [
+              "fond",
+              "preuve",
+              "prescription",
+              "procedure",
+              "aucun"
+            ]
+          },
+          "montant_demande": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "montant_accorde": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "incidents_diligence": {
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type",
+          "partie",
+          "imputable",
+          "effet",
+          "extrait"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "caducite_assignation",
+              "caducite_appel",
+              "conclusions_ecartees",
+              "pieces_ecartees",
+              "irrecevabilite_delai",
+              "irrecevabilite_forme",
+              "demande_tardive",
+              "absente_du_dispositif",
+              "effet_devolutif",
+              "nullite_acte",
+              "prescription",
+              "cloture_non_revoquee",
+              "radiation_diligence",
+              "peremption",
+              "autre"
+            ]
+          },
+          "partie": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          },
+          "imputable": {
+            "type": "string",
+            "enum": [
+              "conseil",
+              "conseil_precedent",
+              "partie",
+              "inconnu"
+            ]
+          },
+          "effet": {
+            "type": "string",
+            "enum": [
+              "decisif",
+              "partiel",
+              "aucun"
+            ]
+          },
+          "extrait": {
+            "type": "string",
+            "maxLength": 3000
+          }
+        }
+      }
+    }
+  }
+}

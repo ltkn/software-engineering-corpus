@@ -1,0 +1,7 @@
+{
+ "id": "java-succession-answer-check",
+ "domain": "java",
+ "image": "oqt-agent-java",
+ "prompt": "Un modèle lit des décisions de justice en matière de succession et rend une analyse (parties, camps, avocats, chefs de demande, issue de chaque partie), déjà chargée dans les records d'Analysis.java. Avant d'enregistrer une analyse, il faut la vérifier contre le texte de la décision : implémente AnswerCheck.problems, qui rend la liste des problèmes trouvés (vide si l'analyse est cohérente). Les règles et le format exact des messages sont dans la Javadoc d'AnswerCheck. Attention aux noms tels que les cours les écrivent : accents, majuscules, tirets, « Me » devant le nom, nom de famille avant le prénom. Lance les tests avec `sh test.sh`.",
+ "check": "sh test.sh"
+}

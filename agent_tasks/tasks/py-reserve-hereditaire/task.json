@@ -1,0 +1,7 @@
+{
+ "id": "py-reserve-hereditaire",
+ "domain": "python",
+ "image": "oqt-agent-python",
+ "prompt": "Une étude notariale utilise reserve.py pour calculer la réserve héréditaire, la quotité disponible et les réductions dans les successions. Un notaire signale un dossier (un enfant, 100 000 euros de biens, une donation hors part de 50 000 euros à un ami en 2009, un legs de 40 000 euros à une association) où le calcul réduit la donation de 2009 alors que c'est le legs qui aurait dû l'être, et un clerc pense que les donations en avancement de part ne s'imputent pas au bon endroit. Corrige reserve.py pour qu'il applique le code civil (articles 913, 914-1, 919-1, 922, 923 et 926), sans changer les signatures. Les règles attendues sont dans la docstring du module. Lance les tests avec `python -m pytest -q`.",
+ "check": "python -m pytest -q"
+}

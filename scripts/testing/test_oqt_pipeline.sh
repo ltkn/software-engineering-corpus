@@ -30,6 +30,14 @@ export OQT_AGENT_TASKS="$T/agent-tasks" OQT_AGENT_SANDBOX=local AGENT_SAMPLES=2
 export OQT_LONG_LEN=64 OQT_LONG_SHARE=0.25
 # M3 scoring scaled to the tiny model.
 export M3_SEQ=16 M3_MAX_WINDOWS=4
+# Legal group: a stand-in local export of real decisions (the real one never leaves the machine).
+mkdir -p "$T/oqup/legal"
+python3 -c 'import json, sys
+for i in range(3):
+    print(json.dumps({"id": f"dec{i}", "court": "CA", "solution": "DISMISSED", "answers": [], "anonymised": True,
+                      "text": f"COUR D APPEL decision {i}. " + "Les parties sont en indivision. " * 40 + "PAR CES MOTIFS"}))
+' > "$T/oqup/legal/decisions.jsonl"
+python3 "$HERE/test_legal_anon.py" >/dev/null || fail "anonymiser checks"
 export OQT_SERVE_CMD="python3 -I $HERE/stub_omlx.py \$PORT $T/counter.json"
 P="$REPO/scripts/oqt_pipeline.sh"
 reset() { echo '{}' > "$T/counter.json"; }
@@ -65,7 +73,7 @@ PYCHECK
 python3 - "$T/oqup/runs/t/prep/answers/Qwen3.8-Flash-Next-oQ5e-gen/render-profile.json" "$T/oqup/runs/t/bundle.txt" "$T/oqup/runs/t/bundle-long.jsonl" <<'PYCHECK' || fail "held-out conversations leak into the calibration"
 import json, sys
 held = json.load(open(sys.argv[1]))["heldout"]
-assert held and set(held) <= {"corpus", "generic", "broad", "agent"}, held   # tiny budget: only groups with 5+ prompts hold out
+assert held and set(held) <= {"corpus", "legal", "generic", "broad", "agent"}, held   # tiny budget: only groups with 5+ prompts hold out
 calib = open(sys.argv[2]).read() + open(sys.argv[3]).read()
 for g, h in held.items():
     text = open(h["file"]).read()
@@ -202,7 +210,8 @@ python3 - "$GJ" "$T/oqup/runs/t/prep/seed_prompts.jsonl" <<'PYCHECK' || fail "pr
 import json, sys
 g = json.load(open(sys.argv[1]))
 seeds = [json.loads(l) for l in open(sys.argv[2])]
-assert set(g["tokens_by_group"]) == {"corpus", "generic", "broad"}, g["tokens_by_group"]
+assert set(g["tokens_by_group"]) == {"corpus", "legal-decision", "legal-synth", "legal", "generic", "broad"}, \
+    g["tokens_by_group"]
 assert all(v > 0 for v in g["tokens_by_group"].values()), g["tokens_by_group"]
 assert any(s.get("tools") for s in seeds), "no tool-carrying seed prompts"
 assert g["with_tool_calls"] > 0, "no answers with tool calls"
@@ -211,10 +220,23 @@ RJ="$T/oqup/runs/t/prep/answers/Qwen3.8-Flash-Next-oQ5e-gen/render-profile.json"
 python3 - "$RJ" <<'PYCHECK' || fail "agent share not applied by render"
 import json, sys
 a = json.load(open(sys.argv[1]))["agent"]
-assert a["target_share"] == 0.25 and a["sessions"] > 0 and a["copies"] > 0, a
+assert a["target_share"] == 0.21 and a["sessions"] > 0 and a["copies"] > 0, a
 assert a["share"] > 0, a
 PYCHECK
-pass "profile mix: corpus + generic + broad, tool calls kept; agent sessions placed at their share"
+LP="$T/oqup/runs/t/prep/legal_prompts.jsonl"
+python3 - "$LP" <<'PYCHECK' || fail "legal analysis requests not built as the app sends them"
+import json, sys
+rows = [json.loads(l) for l in open(sys.argv[1])]
+real = [r for r in rows if r["file"] == "legal-decision"]
+synth = [r for r in rows if r["file"] == "legal-synth"]
+assert len(real) == 3 and synth, (len(real), len(synth))
+assert all(r["reason"] == "succession-v4" for r in real) and all(r["reason"] == "contentieux-v1" for r in synth)
+for r in rows:
+    sys_msg, user_msg = r["messages"]
+    assert sys_msg["role"] == "system" and sys_msg["content"].rstrip().endswith("}"), "schema not appended"
+    assert user_msg["content"].startswith("Décision :\n\n") and r["effort"] == "max"
+PYCHECK
+pass "profile mix: corpus + legal (real and fictional decisions) + generic + broad, tool calls kept; agent sessions placed at their share"
 
 reset; OQT_PROFILE=generic BUDGET_TOKENS=6000 "$P" 4 g >/dev/null 2>&1 || fail "generic profile run failed"
 [ "$(count seed)" = 0 ] && [ "$(count derive)" = 0 ] || fail "generic run re-requested cached seeds or derives"
@@ -228,6 +250,7 @@ PYCHECK
 pass "generic arm: no corpus prompts, shared cache reused ($(count generate) new answers)"
 reset; OQT_MIX=corpus=100 BUDGET_TOKENS=3000 "$P" 4 c >/dev/null 2>&1 || fail "corpus-only run failed"
 grep -q "seed: skipped" "$T/oqup/runs/c/pipeline.log" || fail "corpus-only run did not skip the seed stage"
+grep -q "legal: skipped" "$T/oqup/runs/c/pipeline.log" || fail "corpus-only run did not skip the legal stage"
 [ "$(count seed)" = 0 ] || fail "corpus-only run sent seed requests"
 python3 - "$T/oqup/runs/c/prep/answers/Qwen3.8-Flash-Next-oQ5e-gen/generate-profile.json" <<'PYCHECK' || fail "corpus-only run used seed prompts"
 import json, sys

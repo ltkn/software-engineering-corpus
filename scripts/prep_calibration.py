@@ -15,6 +15,13 @@ Implements step 1 of PREP_PLAN.md (§2, §4 stages 1-3):
   seed      Have the served model write prompts from seeds/generic.txt (software
             outside the corpus) and seeds/broad.txt (non-coding, multilingual,
             tool calling); the corpus-free material (PREP_PLAN.md §2 D, F).
+  legal     French court decisions as analysis requests, sent the way the
+            analysis app sends them (legal/prompts/): real succession decisions
+            (scripts/export_decisions.py), real decisions in other areas
+            (scripts/fetch_decisions.py), both local files never committed, and
+            fictional ones the served model writes from legal/cases.txt (with
+            --model). With the legal seeds and 49-droit-francais it makes the
+            `legal` prompt group.
   agent     Run the served model as a coding agent on agent_tasks/tasks in Docker
             sandboxes (no network) and record whole sessions (PREP_PLAN.md §5).
   generate  Have the served model answer the prompts (thinking on, generic
@@ -66,6 +73,9 @@ from agent_harness import ServerError
 REPO = Path(__file__).resolve().parent.parent
 CALIB_DIR = REPO / "calibration"
 MANIFEST = REPO / "manifest.json"
+LEGAL_PROMPTS_DIR = REPO / "legal" / "prompts"
+# Corpus files whose prompts belong to the `legal` group rather than `corpus`.
+LEGAL_FILES = frozenset({"49-droit-francais"})
 
 # Bump when the derive instructions change, so cached derives are not reused.
 DERIVE_VERSION = "derive-v1"
@@ -254,6 +264,17 @@ def r_task(f: dict[str, Field], raw: str, spec: "Spec") -> Messages:
     return user(text)
 
 
+def r_tache(f: dict[str, Field], raw: str, spec: "Spec") -> Messages:
+    """Task-first blocks written in French: the request stays in French."""
+    g, c, a = f.get("Goal"), f.get("Context"), f.get("Acceptance")
+    text = g.value if g else raw
+    if c:
+        text += f"\n\nContexte : {c.value}"
+    if a:
+        text += f"\n\nAttendu : {a.value}"
+    return user(text)
+
+
 def r_legacy(f: dict[str, Field], raw: str, spec: "Spec") -> Messages:
     leg = f.get("Legacy")
     return user(with_stack(
@@ -340,6 +361,7 @@ SPECS: dict[str, Spec] = {
     "46-supply-chain": Spec("rule", ("Reference",), ("Goal", "Context", "Acceptance"), r_task, cut_optional=True),
     "47-lora-reticulum": Spec("rule", ("Reference",), ("Goal", "Context", "Acceptance"), r_task, cut_optional=True),
     "48-sensors-edge-ml": Spec("rule", ("Reference",), ("Goal", "Context", "Acceptance"), r_task, cut_optional=True),
+    "49-droit-francais": Spec("rule", ("Reference",), ("Goal", "Context", "Acceptance"), r_tache, cut_optional=True),
     "31-offensive-security": Spec(
         "derive", ctx="offensive security",
         hint="The developer is running an authorized penetration test of their own organisation's staging estate.",
@@ -652,7 +674,7 @@ def do_derive(out: Path, args, only: set[str] | None) -> int:
 # ---------------------------------------------------------------------------
 
 SEED_VERSION = "seed-v1"
-SEED_GROUPS = ("generic", "broad")
+SEED_GROUPS = ("generic", "broad", "legal")
 SEEDS_DIR = REPO / "seeds"
 
 SEED_SYSTEM = (
@@ -804,6 +826,173 @@ def do_seed(out: Path, args) -> int:
 
 
 # ---------------------------------------------------------------------------
+# legal: French court decisions analysed as the analysis app does
+# ---------------------------------------------------------------------------
+
+LEGAL_VERSION = "legal-v2"
+SUCCESSION_PROMPT = "succession-v4"   # real succession decisions (the app's own task)
+GENERAL_PROMPT = "contentieux-v1"     # other areas: criminal, labour, leases, consumer, family
+LEGAL_CASES = REPO / "legal" / "cases.txt"
+# Share of the picked succession decisions that rule on something (the app reads these first);
+# the rest are procedural orders, closures and withdrawals.
+LEGAL_SUBSTANCE_SHARE = 0.8
+SYNTH_SYSTEM = (
+    "Tu rédiges des décisions de justice françaises FICTIVES, pour entraîner un outil d'analyse. "
+    "La décision doit avoir la forme exacte d'une décision publiée en open data et pseudonymisée : "
+    "en-tête (juridiction, chambre, date, numéro RG ou de parquet), composition de la juridiction avec "
+    "les noms des magistrats et du greffier occultés ([F], [K]…), parties (personnes physiques "
+    "occultées : M. [X] [B], Mme [Y] [L]) avec leurs avocats nommés par un prénom et un nom inventés "
+    "et leur barreau, exposé des faits et de la procédure, prétentions ou réquisitions, motifs, puis "
+    "« PAR CES MOTIFS » et le dispositif complet (peines, indemnités, article 700 ou 475-1, dépens). "
+    "Cite de vrais articles en vigueur, exactement ; n'invente ni article ni jurisprudence. "
+    "Varie les faits, la ville, le sens de la décision et la longueur (1 500 à 4 000 mots). "
+    "Réponds par le seul texte de la décision, sans commentaire."
+)
+
+
+def legal_prompt_versions() -> dict[str, str]:
+    """{code: system prompt} for legal/prompts/<code>/: prompt.md followed by the schema as
+    compact JSON, exactly the system prompt the analysis app sends."""
+    out = {}
+    for d in sorted(LEGAL_PROMPTS_DIR.iterdir()) if LEGAL_PROMPTS_DIR.is_dir() else []:
+        if (d / "prompt.md").is_file() and (d / "schema.json").is_file():
+            schema = json.loads((d / "schema.json").read_text(encoding="utf-8"))
+            out[d.name] = ((d / "prompt.md").read_text(encoding="utf-8").strip() + "\n"
+                           + json.dumps(schema, ensure_ascii=False, separators=(",", ":")))
+    return out
+
+
+def load_cases() -> list[dict]:
+    cases = []
+    for line in LEGAL_CASES.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if line and not line.startswith("#"):
+            cid, _, desc = line.partition(":")
+            cases.append({"id": cid.strip(), "desc": desc.strip()})
+    return cases
+
+
+def analysis_row(file: str, rid: str, code: str, system: str, text: str, args) -> dict:
+    return {"id": f"{file}:{rid}", "file": file,
+            "sha": sha(json.dumps([LEGAL_VERSION, code, text], ensure_ascii=False)),
+            "source": file, "reason": code, "share": 1.0, "effort": "max",
+            "max_tokens": args.legal_max_tokens,
+            "messages": [{"role": "system", "content": system},
+                         {"role": "user", "content": "Décision :\n\n" + text}]}
+
+
+def eligible(rows: list[dict], args) -> list[dict]:
+    """Anonymised decisions (scripts/legal_anon.py) of a usable length, in a seeded order. A row
+    that was not anonymised is never used."""
+    raw = sum(1 for d in rows if d.get("text") and not d.get("anonymised"))
+    if raw:
+        print(f"legal: {raw} decisions not anonymised are left out (run scripts/legal_anon.py on the file)",
+              file=sys.stderr)
+    rows = [d for d in rows if d.get("anonymised") and d.get("text") and 500 < len(d["text"]) <= args.legal_max_chars]
+    return sorted(rows, key=lambda d: _unit(args.seed, "legal", d["id"]))
+
+
+def synth_one(case: dict, variant: int, args, prof: dict, cache_dir: Path) -> dict:
+    """One fictional decision for a case (thinking off: it is the input, not calibration text)."""
+    payload = {"model": args.model,
+               "messages": [{"role": "system", "content": SYNTH_SYSTEM},
+                            {"role": "user", "content": f"Affaire : {case['desc']}.\nVariante {variant + 1} : "
+                                                        "des faits, une ville et une issue différents des autres."}],
+               "temperature": 0.9, "max_tokens": 9000, "seed": variant,
+               "chat_template_kwargs": prof["thinking_off"]}
+    key = sha(json.dumps([LEGAL_VERSION, "synth", case, variant, payload], sort_keys=True, ensure_ascii=False))
+    cpath = cache_dir / f"{key}.json"
+    if cpath.exists():
+        return json.loads(cpath.read_text(encoding="utf-8"))
+    rec = {"case": case["id"], "variant": variant, "text": None, "error": None}
+    for attempt in range(3):
+        try:
+            text = strip_think(chat(args.server, args.api_key, payload, args.timeout)).strip()
+        except (urllib.error.URLError, TimeoutError, KeyError, ValueError) as e:
+            rec["error"] = str(e)
+            time.sleep(min(10, 2 ** attempt))
+            continue
+        if len(text) >= 2500 and "PAR CES MOTIFS" in text.upper():
+            rec["text"], rec["error"] = text, None
+            break
+        rec["error"] = f"no usable decision ({len(text)} chars)"
+        payload = dict(payload, seed=variant + 1000 * (attempt + 1))
+    if rec["text"]:
+        tmp = cpath.with_suffix(".tmp")
+        tmp.write_text(json.dumps(rec, ensure_ascii=False), encoding="utf-8")
+        os.replace(tmp, cpath)
+    return rec
+
+
+def do_legal(out: Path, args) -> int:
+    out.mkdir(parents=True, exist_ok=True)
+    target = out / "legal_prompts.jsonl"
+    versions = legal_prompt_versions()
+    missing = [c for c in (SUCCESSION_PROMPT, GENERAL_PROMPT) if c not in versions]
+    if missing:
+        print(f"legal: prompt versions {missing} missing in {LEGAL_PROMPTS_DIR}", file=sys.stderr)
+        return 1
+    rows, notes = [], []
+
+    # 1. Real succession decisions (local export, scripts/export_decisions.py).
+    path = Path(args.legal_decisions_file).expanduser()
+    if path.exists():
+        decisions = eligible(read_jsonl(path), args)
+        substance = [d for d in decisions if d.get("solution") not in (None, "OTHER")]
+        other = [d for d in decisions if d.get("solution") in (None, "OTHER")]
+        n_sub = min(len(substance), round(args.legal_decisions * LEGAL_SUBSTANCE_SHARE))
+        picked = substance[:n_sub] + other[:max(0, args.legal_decisions - n_sub)]
+        rows += [analysis_row("legal-decision", d["id"], SUCCESSION_PROMPT, versions[SUCCESSION_PROMPT],
+                              d["text"], args) for d in picked]
+        notes.append(f"{len(picked)} real succession ({n_sub} on the merits)")
+    else:
+        notes.append(f"no succession export at {path} (scripts/export_decisions.py)")
+
+    # 2. Real decisions in other areas (scripts/fetch_decisions.py), spread over its searches.
+    path = Path(args.legal_other_file).expanduser()
+    if path.exists():
+        by_search: dict[str, list[dict]] = {}
+        for d in eligible(read_jsonl(path), args):
+            by_search.setdefault(d.get("search") or "", []).append(d)
+        picked, k = [], 0
+        while len(picked) < args.legal_other and any(k < len(v) for v in by_search.values()):
+            picked += [v[k] for _, v in sorted(by_search.items()) if k < len(v)]
+            k += 1
+        picked = picked[:args.legal_other]
+        rows += [analysis_row("legal-decision", d["id"], GENERAL_PROMPT, versions[GENERAL_PROMPT],
+                              d["text"], args) for d in picked]
+        notes.append(f"{len(picked)} real other areas")
+    else:
+        notes.append(f"no other-area decisions at {path} (scripts/fetch_decisions.py)")
+
+    # 3. Fictional decisions written by the served model from legal/cases.txt.
+    failed = []
+    if args.model and args.legal_synth_variants > 0:
+        prof = model_profile(args.model, args.model_profile)
+        cache_dir = cache_root(out, args) / "cache" / "legal-synth"
+        cache_dir.mkdir(parents=True, exist_ok=True)
+        jobs = [(c, v) for c in load_cases() for v in range(args.legal_synth_variants)]
+        with cf.ThreadPoolExecutor(max_workers=args.concurrency) as ex:
+            for i, rec in enumerate(ex.map(lambda j: synth_one(j[0], j[1], args, prof, cache_dir), jobs), 1):
+                if rec["text"]:
+                    rows.append(analysis_row("legal-synth", f"{rec['case']}#{rec['variant']}", GENERAL_PROMPT,
+                                             versions[GENERAL_PROMPT], rec["text"], args))
+                else:
+                    failed.append(f"{rec['case']}#{rec['variant']}: {rec['error']}")
+                if i % 10 == 0 or i == len(jobs):
+                    print(f"  legal: {i}/{len(jobs)} fictional decisions written", flush=True)
+        notes.append(f"{len(jobs) - len(failed)} fictional")
+    else:
+        notes.append("no fictional decisions (needs --model)")
+
+    write_jsonl(target, rows)
+    print(f"legal: {len(rows)} analysis requests: " + "; ".join(notes) + f" -> {target}", flush=True)
+    for f in failed:
+        print(f"  legal: fictional decision failed: {f}", file=sys.stderr)
+    return 1 if failed and len(failed) > len(rows) // 4 else 0
+
+
+# ---------------------------------------------------------------------------
 # generate (PREP_PLAN.md §4 stages 4-5, §4a, §6)
 # ---------------------------------------------------------------------------
 
@@ -811,7 +1000,7 @@ GENERATE_VERSION = "generate-v1"
 EFFORT_LEVELS = ("max", "medium", "low")
 PROFILES = {
     # profile name -> prompt groups it draws from
-    "profile": ("corpus", "generic", "broad"),
+    "profile": ("corpus", "legal", "generic", "broad"),
     "generic": ("generic", "broad"),
 }
 
@@ -840,8 +1029,12 @@ def parse_effort_mix(text: str) -> list[tuple[str, float]]:
     return out
 
 
-MIX_GROUPS = ("corpus", "agent", "generic", "broad")
-DEFAULT_MIX = "corpus=55,agent=25,generic=15,broad=5"
+MIX_GROUPS = ("corpus", "agent", "legal", "generic", "broad")
+DEFAULT_MIX = "corpus=47,agent=21,legal=15,generic=13,broad=4"
+# Within the legal group: share of its budget spent analysing decisions (the analysis app's own
+# task), and the real decisions' part of that; the rest goes to the legal seeds and 49-droit-francais.
+LEGAL_ANALYSIS_SHARE = 0.5
+LEGAL_REAL_SHARE = 0.7
 # Render repeats agent sessions to reach the agent share, at most this many copies each.
 MAX_AGENT_COPIES = 3
 
@@ -885,9 +1078,15 @@ def _unit(*parts) -> float:
     return int.from_bytes(h[:8], "big") / 2**64
 
 
+def group_of_file(file: str) -> str:
+    """corpus, legal, generic or broad: the prompt group of a prompt's (or answer's) file."""
+    if file in LEGAL_FILES or file.startswith("legal-"):
+        return "legal"
+    return file.split("-", 1)[1] if file.startswith("seed-") else "corpus"
+
+
 def prompt_group(p: dict) -> str:
-    src = p.get("source", "")
-    return src.split("-", 1)[1] if src.startswith("seed-") else "corpus"
+    return group_of_file(p.get("file", ""))
 
 
 def plan_requests(prompts: list[dict], args) -> list[dict]:
@@ -906,7 +1105,8 @@ def plan_requests(prompts: list[dict], args) -> list[dict]:
         spp = max(1, min(args.max_samples, round(args.samples_per_prompt * share / mean_share)))
         for k in range(spp):
             u = _unit(args.seed, "effort", p["id"], p["sha"], k)
-            effort = next(name for name, cut_ in mix if u < cut_)
+            # A prompt may fix its effort (a decision is analysed at the app's own setting).
+            effort = p.get("effort") or next(name for name, cut_ in mix if u < cut_)
             items.append({"prompt": p, "sample": k, "effort": effort,
                           "order": _unit(args.seed, "order", p["id"], p["sha"], k)})
     # Coverage first: every prompt's first answer comes before any prompt's
@@ -943,7 +1143,7 @@ def generate_one(item: dict, args, prof: dict, cache_dir: Path) -> dict:
         "model": args.model,
         "messages": p["messages"],
         **f["sampling"],
-        "max_tokens": args.max_tokens,
+        "max_tokens": int(p.get("max_tokens") or args.max_tokens),
         "seed": int(_unit(args.seed, "seed", p["id"], item["sample"]) * 2**31),
         "chat_template_kwargs": {**f["thinking_on"], "reasoning_effort": f["effort"][item["effort"]]},
     }
@@ -1065,7 +1265,8 @@ def _run_group(group: str, items: list[dict], budget: int, args, prof: dict, cac
 
 
 def do_generate(out: Path, args) -> int:
-    prompts = read_jsonl(out / "prompts.jsonl") + read_jsonl(out / "seed_prompts.jsonl")
+    prompts = (read_jsonl(out / "prompts.jsonl") + read_jsonl(out / "seed_prompts.jsonl")
+               + read_jsonl(out / "legal_prompts.jsonl"))
     if not prompts:
         print("no prompts (run extract, derive and seed first)", file=sys.stderr)
         return 1
@@ -1079,7 +1280,8 @@ def do_generate(out: Path, args) -> int:
     groups = {g: [p for p in prompts if prompt_group(p) == g] for g in mix}
     missing = [g for g, ps in groups.items() if not ps]
     if missing:
-        print(f"generate: no prompts for group(s) {missing}; run the seed stage first", file=sys.stderr)
+        print(f"generate: no prompts for group(s) {missing}; run the seed stage first "
+              "(and the legal stage for the legal group)", file=sys.stderr)
         return 1
     print(f"generate: profile {args.profile}, mix "
           + ", ".join(f"{g} {f:.0%} ({len(groups[g])} prompts)" for g, f in mix.items())
@@ -1089,10 +1291,11 @@ def do_generate(out: Path, args) -> int:
     results: list[dict] = []
     group_tokens = {}
     for g, frac in mix.items():
-        items = plan_requests(groups[g], args)
-        res, tok = _run_group(g, items, int(round(budget * frac)), args, prof, cache_dir, clock)
-        results += res
-        group_tokens[g] = tok
+        for sub, ps, share in split_group(g, groups[g]):
+            items = plan_requests(ps, args)
+            res, tok = _run_group(sub, items, int(round(budget * frac * share)), args, prof, cache_dir, clock)
+            results += res
+            group_tokens[sub] = tok
 
     kept = [r for r in results if r.get("keep")]
     write_jsonl(adir / f"answers-{args.profile}.jsonl", sorted(kept, key=lambda r: (r["id"], r["sample"])))
@@ -1123,6 +1326,24 @@ def do_generate(out: Path, args) -> int:
         print(f"generate: speed {sp['tokens_per_second']:.1f} tokens/s over {sp['answers']} answers "
               f"({sp['new_answers']} new this time)", flush=True)
     return 0
+
+
+def split_group(group: str, prompts: list[dict]) -> list[tuple[str, list[dict], float]]:
+    """(name, prompts, share of the group's budget) per sub-run. In the legal group, analyses of
+    decisions get LEGAL_ANALYSIS_SHARE of the budget (real ones first, LEGAL_REAL_SHARE of that):
+    their answers are long (maximum effort), and pooled with the short ones they would take what
+    their count does not justify. Empty parts give their share to the others."""
+    if group != "legal":
+        return [(group, prompts, 1.0)]
+    parts = [("legal-decision", [p for p in prompts if p.get("file") == "legal-decision"],
+              LEGAL_ANALYSIS_SHARE * LEGAL_REAL_SHARE),
+             ("legal-synth", [p for p in prompts if p.get("file") == "legal-synth"],
+              LEGAL_ANALYSIS_SHARE * (1 - LEGAL_REAL_SHARE)),
+             ("legal", [p for p in prompts if p.get("file") not in ("legal-decision", "legal-synth")],
+              1 - LEGAL_ANALYSIS_SHARE)]
+    parts = [x for x in parts if x[1]]
+    total = sum(w for _, _, w in parts)
+    return [(n, ps, w / total) for n, ps, w in parts]
 
 
 def generation_speed(results: list[dict]) -> dict:
@@ -1264,9 +1485,8 @@ def template_messages(messages: list[dict]) -> list[dict]:
 
 
 def answer_group(r: dict) -> str:
-    """corpus, generic or broad: the prompt group an answer belongs to."""
-    f = r.get("file", "")
-    return f.split("-", 1)[1] if f.startswith("seed-") else "corpus"
+    """corpus, legal, generic or broad: the prompt group an answer belongs to."""
+    return group_of_file(r.get("file", ""))
 
 
 def split_holdout(rows: list[dict], unit_of, group_of, share: float, seed) -> tuple[list[dict], dict]:
@@ -1515,7 +1735,7 @@ def do_render(out: Path, args) -> int:
     for old in hdir.glob("heldout-oqt-*.txt"):
         old.unlink()
     heldout = {}
-    for g in ("corpus", "generic", "broad", "agent"):
+    for g in ("corpus", "legal", "generic", "broad", "agent"):
         rows = sorted(held.get(g, []), key=lambda r: r["key"])
         if not rows:
             continue
@@ -1624,7 +1844,8 @@ def write_report(out: Path, table, problems, derive_results) -> None:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("stage", choices=["check", "extract", "derive", "seed", "agent", "generate", "render", "all"])
+    ap.add_argument("stage", choices=["check", "extract", "derive", "seed", "legal", "agent", "generate", "render",
+                                      "all"])
     ap.add_argument("--run", default="default", help="run name (output folder)")
     ap.add_argument("--out", help="output folder (default ~/oqup/prep/<run>)")
     ap.add_argument("--only", help="comma-separated file stems to process")
@@ -1656,6 +1877,20 @@ def main(argv=None) -> int:
                         "share of agent sessions in the rendered bundle (restricted to the profile's groups)")
     g.add_argument("--prompts-per-seed", type=int, default=8, help="seed: prompts written per seed")
     g.add_argument("--cache-root", help="share request caches across runs (default: the run folder)")
+    lg = ap.add_argument_group("legal")
+    lg.add_argument("--legal-decisions-file", default="~/oqup/legal/decisions.jsonl",
+                    help="local export of real decisions (scripts/export_decisions.py); never in the repo")
+    lg.add_argument("--legal-decisions", type=int, default=120,
+                    help="succession decisions turned into analysis requests (a fixed, seeded pick)")
+    lg.add_argument("--legal-other-file", default="~/oqup/legal/decisions-other.jsonl",
+                    help="local real decisions in other areas (scripts/fetch_decisions.py); never in the repo")
+    lg.add_argument("--legal-other", type=int, default=120, help="of those, how many to analyse")
+    lg.add_argument("--legal-synth-variants", type=int, default=2,
+                    help="fictional decisions written per case of legal/cases.txt (needs --model)")
+    lg.add_argument("--legal-max-chars", type=int, default=60000,
+                    help="leave out longer decisions (their answer would not fit the window)")
+    lg.add_argument("--legal-max-tokens", type=int, default=32768,
+                    help="max tokens of a decision's answer (maximum effort, as the app asks)")
     ag = ap.add_argument_group("agent")
     ag.add_argument("--agent-tasks", help="task folder (default agent_tasks/tasks)")
     ag.add_argument("--agent-samples", type=int, default=2, help="sessions per task")
@@ -1694,6 +1929,8 @@ def main(argv=None) -> int:
         if not args.model:
             ap.error("seed needs --model (the served model name)")
         rc = do_seed(out, args)
+    if args.stage == "legal":
+        rc = do_legal(out, args)
     if args.stage == "agent":
         if not args.model:
             ap.error("agent needs --model (the served model name)")

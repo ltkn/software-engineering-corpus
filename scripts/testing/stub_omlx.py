@@ -52,6 +52,14 @@ class H(BaseHTTPRequestHandler):
             msg = {"role": "assistant", "content": json.dumps(items)}
             return self._send({"choices": [{"message": msg, "finish_reason": "stop"}],
                                "usage": {"completion_tokens": 200}})
+        if kw.get("enable_thinking") is False and "décisions de justice françaises FICTIVES" in system:
+            bump("legal-synth")
+            case = body["messages"][-1]["content"][:80]
+            text = (f"TRIBUNAL JUDICIAIRE DE TOULON\n\n{case}\n\n" + "Exposé du litige. " * 200
+                    + "\n\nPAR CES MOTIFS\n\nCondamne M. [X] aux dépens.")
+            msg = {"role": "assistant", "content": text}
+            return self._send({"choices": [{"message": msg, "finish_reason": "stop"}],
+                               "usage": {"completion_tokens": len(text) // 4}})
         if kw.get("enable_thinking") is False:
             n = bump("derive")
             notes = body["messages"][-1]["content"].split("Reference notes:\n\n", 1)[-1]

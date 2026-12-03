@@ -1,0 +1,531 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "matiere",
+    "domaine",
+    "nature",
+    "saisine",
+    "fin_du_litige",
+    "enjeu_principal",
+    "resume_decision",
+    "parties",
+    "infractions",
+    "peines",
+    "indemnites",
+    "chefs",
+    "incidents"
+  ],
+  "properties": {
+    "matiere": {
+      "type": "string",
+      "enum": [
+        "penale",
+        "civile",
+        "prud_homale",
+        "administrative",
+        "autre"
+      ]
+    },
+    "domaine": {
+      "type": "string",
+      "enum": [
+        "violences",
+        "infractions_sexuelles",
+        "harcelement_menaces",
+        "atteintes_biens",
+        "travail",
+        "bail",
+        "consommation",
+        "responsabilite",
+        "famille",
+        "succession",
+        "autre"
+      ]
+    },
+    "nature": {
+      "type": "string",
+      "enum": [
+        "jugement_correctionnel",
+        "jugement_police",
+        "arret_appel_penal",
+        "arret_assises",
+        "ordonnance_penale",
+        "homologation_crpc",
+        "jugement_civil",
+        "arret_appel_civil",
+        "refere",
+        "ordonnance_mise_en_etat",
+        "jugement_prud_homal",
+        "decision_civi",
+        "autre"
+      ]
+    },
+    "saisine": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "comparution_immediate",
+        "convocation_opj",
+        "citation_directe",
+        "renvoi_instruction",
+        "crpc",
+        "ordonnance_penale",
+        "inconnu",
+        null
+      ]
+    },
+    "fin_du_litige": {
+      "type": "string",
+      "enum": [
+        "jugement",
+        "accord",
+        "abandon",
+        "sanction_procedurale",
+        "en_cours",
+        "inconnu"
+      ]
+    },
+    "enjeu_principal": {
+      "type": "string",
+      "maxLength": 2000
+    },
+    "resume_decision": {
+      "type": "string",
+      "maxLength": 6000
+    },
+    "parties": {
+      "type": "array",
+      "maxItems": 40,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "libelle",
+          "role",
+          "appelant",
+          "camp",
+          "defaillante",
+          "attitude",
+          "issue_partie",
+          "extrait_dispositif",
+          "avocats"
+        ],
+        "properties": {
+          "libelle": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "prevenu",
+              "accuse",
+              "partie_civile",
+              "ministere_public",
+              "civilement_responsable",
+              "assureur_fonds",
+              "demandeur",
+              "defendeur",
+              "appelant",
+              "intime",
+              "intervenant",
+              "autre"
+            ]
+          },
+          "appelant": {
+            "type": "boolean"
+          },
+          "camp": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "defaillante": {
+            "type": "boolean"
+          },
+          "attitude": {
+            "type": "string",
+            "enum": [
+              "demande",
+              "conteste",
+              "reconnait",
+              "s_en_rapporte",
+              "sans_conclusions",
+              "inconnu"
+            ]
+          },
+          "issue_partie": {
+            "type": "string",
+            "enum": [
+              "obtient_tout",
+              "obtient_majorite",
+              "obtient_minorite",
+              "obtient_rien",
+              "sans_objet",
+              "inconnu"
+            ]
+          },
+          "extrait_dispositif": {
+            "type": "string",
+            "maxLength": 3000
+          },
+          "avocats": {
+            "type": "array",
+            "maxItems": 10,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "nom",
+                "barreau",
+                "commis_office",
+                "note_avocat"
+              ],
+              "properties": {
+                "nom": {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                "barreau": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 100
+                },
+                "commis_office": {
+                  "type": "boolean"
+                },
+                "note_avocat": {
+                  "type": "string",
+                  "maxLength": 1000
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "infractions": {
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "prevenu",
+          "qualification",
+          "articles",
+          "itt_jours",
+          "decision",
+          "requalification"
+        ],
+        "properties": {
+          "prevenu": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "qualification": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "articles": {
+            "type": "array",
+            "maxItems": 10,
+            "items": {
+              "type": "string",
+              "maxLength": 40
+            }
+          },
+          "itt_jours": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "coupable",
+              "relaxe",
+              "acquitte",
+              "requalifie",
+              "nullite",
+              "prescription",
+              "extinction",
+              "inconnu"
+            ]
+          },
+          "requalification": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          }
+        }
+      }
+    },
+    "peines": {
+      "type": "array",
+      "maxItems": 30,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "partie",
+          "type",
+          "duree_mois",
+          "duree_heures",
+          "montant_eur",
+          "requis"
+        ],
+        "properties": {
+          "partie": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "emprisonnement_ferme",
+              "emprisonnement_sursis_simple",
+              "sursis_probatoire",
+              "detention_domicile_surveillance_electronique",
+              "amende",
+              "jours_amende",
+              "travail_interet_general",
+              "stage",
+              "interdiction_contact",
+              "interdiction_paraitre",
+              "interdiction_arme",
+              "suivi_socio_judiciaire",
+              "inscription_fijais",
+              "autre"
+            ]
+          },
+          "duree_mois": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "duree_heures": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "montant_eur": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "requis": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          }
+        }
+      }
+    },
+    "indemnites": {
+      "type": "array",
+      "maxItems": 40,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "beneficiaire",
+          "debiteur",
+          "poste",
+          "montant_demande",
+          "montant_accorde",
+          "renvoye"
+        ],
+        "properties": {
+          "beneficiaire": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "debiteur": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          },
+          "poste": {
+            "type": "string",
+            "enum": [
+              "dft",
+              "dfp",
+              "souffrances_endurees",
+              "prejudice_esthetique",
+              "prejudice_sexuel",
+              "prejudice_affection",
+              "frais_medicaux",
+              "pertes_gains",
+              "prejudice_moral",
+              "dommages_materiels",
+              "indemnite_licenciement",
+              "rappel_salaire",
+              "loyers_arrieres",
+              "provision",
+              "article_475_1",
+              "article_700",
+              "autre"
+            ]
+          },
+          "montant_demande": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "montant_accorde": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "renvoye": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "chefs": {
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "objet",
+          "camp_demandeur",
+          "camps_opposes",
+          "importance",
+          "resultat",
+          "motif_rejet"
+        ],
+        "properties": {
+          "objet": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "camp_demandeur": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "camps_opposes": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "importance": {
+            "type": "string",
+            "enum": [
+              "principale",
+              "secondaire"
+            ]
+          },
+          "resultat": {
+            "type": "string",
+            "enum": [
+              "accorde",
+              "accorde_majorite",
+              "accorde_minorite",
+              "rejete",
+              "irrecevable",
+              "non_tranche",
+              "sans_objet"
+            ]
+          },
+          "motif_rejet": {
+            "type": "string",
+            "enum": [
+              "fond",
+              "preuve",
+              "prescription",
+              "procedure",
+              "aucun"
+            ]
+          }
+        }
+      }
+    },
+    "incidents": {
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type",
+          "partie",
+          "imputable",
+          "effet",
+          "extrait"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "nullite_soulevee_tardivement",
+              "appel_hors_delai",
+              "constitution_partie_civile_irrecevable",
+              "conclusions_ecartees",
+              "caducite",
+              "prescription",
+              "defaut_comparution",
+              "autre"
+            ]
+          },
+          "partie": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          },
+          "imputable": {
+            "type": "string",
+            "enum": [
+              "conseil",
+              "conseil_precedent",
+              "partie",
+              "inconnu"
+            ]
+          },
+          "effet": {
+            "type": "string",
+            "enum": [
+              "decisif",
+              "partiel",
+              "aucun"
+            ]
+          },
+          "extrait": {
+            "type": "string",
+            "maxLength": 3000
+          }
+        }
+      }
+    }
+  }
+}

@@ -53,6 +53,8 @@ Format: plain blocks separated by blank-line `---` blank-line. No frontmatter or
 
 Security is cross-cutting: `11` (@PreAuthorize, ownership, JWT, CSRF/CORS), `12` (roles/GRANT/RLS, SECURITY DEFINER, search_path, params), `13` (TLS/SASL/ACLs), `16` (XSS, token storage, CSP), `14` (BOLA/BFLA, auth, SSRF, resource limits). `21` spans Linux, Docker, Nginx, CI/CD, K8s (full-stack ops). `31` is the attacker's side of the same estate — technique, payload, chain, exfil channel, and the residue each move leaves; `06` keeps the mechanism, `08` keeps the probe. The global Realism rule in SPEC.md replaced the old "defensive only" bans: payloads appear raw and valid, tools are named, the register is a real debrief, not a hedge.
 
+French law is the second domain: the quant also serves a court-decision analysis app (successions). `49-droit-francais` (task-first prompts in French), `seeds/legal.txt`, and real and fictional decisions analysed with the prompts in `legal/prompts/` make the `legal` group, 15% of the default mix (`OQT.md`, French law). Real decisions are local exports and never enter the repository.
+
 Weights (default): ~65–70% stack, ~20% thinking (01–05), ~10% finance+anchor. The security band (06–09 plus 31) holds 18%, with `31` funded inside the band: 06 3.5, 07 5.0, 08 3.5, 09 3.0, 31 3.0. Under oQ-T a weight scales how many answers a file's prompts get; the generation budget sets the volume. Block counts and weights in root `manifest.json`.
 
 ## oQ-T quants — one command
@@ -64,7 +66,8 @@ Weights (default): ~65–70% stack, ~20% thinking (01–05), ~10% finance+anchor
 ```text
 .
 ├── calibration/   # corpus sources (mostly prompts the model answers)
-├── seeds/         # generic.txt, broad.txt: seed lists the model writes prompts from (oQ-T)
+├── seeds/         # generic.txt, broad.txt, legal.txt: seed lists the model writes prompts from (oQ-T)
+├── legal/         # French law: analysis prompts (prompts/<version>/), fictional cases, LibreJustice searches
 ├── agent_tasks/   # coding-agent tasks and their Docker sandbox images (oQ-T)
 ├── eval/          # heldout-written-se.txt: independent written SE text for M3 and PPL (the other
 │                  # heldouts are the model's own held-out answers, made per run)
@@ -75,6 +78,7 @@ Weights (default): ~65–70% stack, ~20% thinking (01–05), ~10% finance+anchor
 ├── SPEC.md        # agreed scope per file
 ├── TODO.md        # next high-level steps
 ├── scripts/       # oqt_pipeline.sh, omlx_oqt.sh, prep_calibration.py, agent_harness.py,
+│                  # export_decisions.py, fetch_decisions.py, legal_anon.py (local, anonymised decisions),
 │                  # model_profile.py, score_vs_bf16.py, ppl_heldout.py, results.py;
 │                  # corpus lints (lint_format, lint_duplicates, recompute_gate); testing/
 ├── README.md
