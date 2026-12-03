@@ -10,11 +10,12 @@ Supported: **Qwen3.8-Flash-Next** and fine-tunes of it (see Models and variants)
 
 The paths below are the ones on that Mac: oMLX in `~/dev/omlx`, this repo in `~/dev/software-engineering-corpus`, work files in `~/oqup`, quants in `~/models-out`, and the quant that writes the answers is `~/models-out/Qwen3.8-Flash-Next-oQ6e-coder-q8-ngram-mtp`. Do the one-time setup below first if it's a new machine.
 
-**1. Update both repos** (only when no run is going: a run uses the scripts while it works).
+**1. Update the repos** (only when no run is going: a run uses the scripts while it works).
 
 ```bash
 cd ~/dev/omlx && git pull && make install          # make install picks up new dependencies
 cd ~/dev/software-engineering-corpus && git pull
+git -C ~/oqup/legal pull                           # the private court-decision data (French law)
 ```
 
 **2. Prepare the Mac.**
@@ -137,6 +138,10 @@ cd ~/dev/software-engineering-corpus
 git pull
 scripts/testing/test_oqt_pipeline.sh                                  # expect "all pipeline checks passed" (a few minutes)
 python3 scripts/testing/test_model_profile.py                         # expect "all model profile checks passed"
+python3 scripts/testing/test_legal_anon.py                            # expect "all anonymiser checks passed"
+
+# the anonymised court decisions of the legal group (private repository; see French law)
+git clone git@github.com:ltkn/software-engineering-corpus-data.git ~/oqup/legal
 ```
 
 You need three things already on the Mac:
@@ -263,7 +268,14 @@ The quant also serves a French court-decision analysis app (successions, partage
 
 Real decisions are **anonymised before they are written** (`scripts/legal_anon.py`, run by both scripts). Lawyers and their firms, judges, clerks, notaries and experts get invented names. The same person gets the same invented name throughout a decision, so the analysis still finds its lawyers, and the bars and court seats stay true. Parties are already pseudonymised by the courts. Any decision where a name might survive is left out (about 1% of the succession export, 15% of the LibreJustice fetch), and the legal stage never uses a decision that is not marked anonymised. To anonymise an older export: `python3 scripts/legal_anon.py ~/oqup/legal/decisions.jsonl`.
 
-**On the build Mac:** the anonymised files live in a separate **private** git repository, never this one (this one is public). Clone it once into `~/oqup/legal` with `git clone <private data repo> ~/oqup/legal`, and run `git -C ~/oqup/legal pull` after a refresh. A run needs no LibreJustice key and no database: the stage only reads those files. Refreshing the data (the two scripts above, then commit and push in `~/oqup/legal`) is done wherever the key or the database is reachable.
+**On the build Mac:** the anonymised files live in a separate **private** git repository, never this one (this one is public). Clone it once, then pull it whenever the corpus is pulled:
+
+```bash
+cd ~/dev/software-engineering-corpus && git pull
+git clone git@github.com:ltkn/software-engineering-corpus-data.git ~/oqup/legal   # once; later: git -C ~/oqup/legal pull
+```
+
+The Mac's SSH key must have access to that private repository. A run needs no LibreJustice key and no database: the stage only reads those files. Refreshing the data (the two scripts above, then commit and push in `~/oqup/legal`) is done wherever the key or the database is reachable.
 
 Without the local files, the stage still runs on fictional decisions, seeds and file 49, and says so in its log. A different folder can be set with `OQT_LEGAL_DIR`. Held-out legal conversations go to `heldout-oqt-legal.txt`, so M3 scores the quant on French law separately.
 
