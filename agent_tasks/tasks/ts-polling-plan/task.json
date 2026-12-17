@@ -1,0 +1,7 @@
+{
+ "id": "ts-polling-plan",
+ "domain": "vue",
+ "image": "oqh-agent-node",
+ "prompt": "The live board polls every 15 seconds even while the tab is hidden, and a focus refetches fresh data. Fix nextPollDelay in src/polling.ts: a hidden tab has no scheduled poll (null); a visible tab polls 15 seconds after the last fetch (never negative, so a due poll is 0); a focused tab refetches immediately (0) only when its data is at least staleMs old. Keep the signature. Tests run with `npm test` (tsc then node --test).",
+ "check": "npm test"
+}

@@ -1,0 +1,7 @@
+{
+ "id": "cicd-matrix-expand",
+ "domain": "cicd",
+ "image": "oqh-agent-python",
+ "prompt": "The generated CI matrix is wrong. Fix expand in matrix.py: the axes are every key except include and exclude, and expand returns their cartesian product. Each include object is merged into every combination whose axis keys it matches (so non-axis keys are added, or axis values overridden), or added as a new combination when none match. Any combination matching every key of an exclude object is removed. Tests run with `python -m pytest -q`.",
+ "check": "python -m pytest -q"
+}

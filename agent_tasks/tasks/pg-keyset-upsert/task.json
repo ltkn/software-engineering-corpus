@@ -1,0 +1,10 @@
+{
+ "id": "pg-keyset-upsert",
+ "domain": "postgres",
+ "image": "oqh-agent-spring",
+ "prompt": "Fix queries.sql for the events table in schema.sql. It must load the newest row per (tenant_id, id) from incoming into events, updating an existing row only when the incoming seq is greater and doing nothing to rows not in incoming. It must then return the keyset page for tenant 1 after (seq, id) = (3, 10), ordered by (seq, id), limit 2, as id, seq, payload. The check runs it as the app role with `sh check.sh` (PostgreSQL 18 starts locally with pg-up).",
+ "check": "sh check.sh",
+ "setup": [
+  "pg-up"
+ ]
+}

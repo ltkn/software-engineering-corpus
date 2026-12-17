@@ -1,0 +1,7 @@
+{
+ "id": "py-burn-rate",
+ "domain": "observability",
+ "image": "oqh-agent-python",
+ "prompt": "The SLO burn-rate alert never fires. Fix burn_rate in slo.py: it returns the error ratio in the window divided by the error budget ratio for that same window (the SLO target over a 30-day period by default), rejects an SLO outside 0..1, a non-positive window or period, and errors outside 0..total, and returns 0.0 when the window has no requests. Tests are in tests/ and run with `python -m pytest -q`.",
+ "check": "python -m pytest -q"
+}

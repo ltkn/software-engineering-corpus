@@ -1,0 +1,7 @@
+{
+ "id": "kafka-partition-assign",
+ "domain": "kafka",
+ "image": "oqh-agent-java",
+ "prompt": "Implement PartitionAssignor.assign in src/kafka/PartitionAssignor.java: given the group members, each member's subscribed topics, the previous assignment and the partition count of each topic, return an eager-style assignment with owned, assigned (newly owned) and revoked (previously owned, now dropped). Keep a previous partition when its member still subscribes to the topic and the partition still exists, give an unowned partition to the subscribed member with the fewest owned partitions (ties by member name), and list partition keys as topic-N. Run the tests with `sh test.sh`.",
+ "check": "sh test.sh"
+}

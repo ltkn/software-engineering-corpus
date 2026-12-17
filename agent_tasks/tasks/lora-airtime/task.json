@@ -1,0 +1,7 @@
+{
+ "id": "lora-airtime",
+ "domain": "lora",
+ "image": "oqh-agent-python",
+ "prompt": "The LoRa airtime estimate in airtime.py is wrong for most frames and accepts nonsense settings. Fix airtime_ms using the Semtech AN1200.13 formula: symbol time 2^SF / BW, low-data-rate optimisation when the symbol time is over 16 ms, an 8-symbol payload header, a 16-bit CRC, the explicit-header flag and the coding rate 1..4 (4/5..4/8), with a preamble of 8 by default. Reject SF outside 5..12, a non-positive bandwidth, a coding rate outside 1..4 and a negative payload or preamble. Tests run with `python -m pytest -q`.",
+ "check": "python -m pytest -q"
+}

@@ -1086,7 +1086,7 @@ def do_legal(out: Path, args) -> int:
 # generate (PREP_PLAN.md §4 stages 4-5, §4a, §6)
 # ---------------------------------------------------------------------------
 
-GENERATE_VERSION = "generate-v2"
+GENERATE_VERSION = "generate-v3"
 EFFORT_LEVELS = ("max", "medium", "low")
 PROFILES = {
     # profile name -> prompt groups it draws from
@@ -1326,6 +1326,88 @@ def verdict(content: str, reasoning: str, finish: str | None, tool_calls=None,
     return True, "ok"
 
 
+def _form_value(schema, fallback=None):
+    """A small deterministic value for a JSON Schema type, for a synthetic tool result."""
+    if not isinstance(schema, dict):
+        return fallback
+    if schema.get("enum"):
+        return schema["enum"][0]
+    t = schema.get("type")
+    if isinstance(t, list):
+        t = next((x for x in t if x != "null"), None)
+    if t == "string":
+        return "sample"
+    if t == "integer":
+        return 1
+    if t == "number":
+        return 1.0
+    if t == "boolean":
+        return True
+    if t == "array":
+        return []
+    if t == "object":
+        return _form_object(schema)
+    return fallback
+
+
+def _form_object(schema) -> dict:
+    props = schema.get("properties") if isinstance(schema.get("properties"), dict) else {}
+    required = schema.get("required") if isinstance(schema.get("required"), list) else []
+    keys = [k for k in required if k in props] or list(props)
+    return {k: _form_value(props[k]) for k in keys}
+
+
+def tool_result_content(tools: list[dict], call: dict) -> str:
+    """The tool message content for a call, filled deterministically from the
+    tool's parameter schema. The pipeline never executes the agent's tools, so
+    this is a synthetic result: enough for the model to continue to a final answer."""
+    fn = call.get("function") or {}
+    name = fn.get("name") or ""
+    try:
+        args = json.loads(fn.get("arguments") or "{}")
+    except (TypeError, ValueError):
+        args = {}
+    spec = next((t.get("function") or {} for t in tools
+                 if (t.get("function") or {}).get("name") == name), {})
+    params = spec.get("parameters") if isinstance(spec.get("parameters"), dict) else {}
+    value = _form_object(params)
+    if isinstance(args, dict):
+        for k, v in args.items():
+            if k in value and isinstance(v, type(value[k])):
+                value[k] = v
+    return json.dumps(value if value else {"ok": True})
+
+
+def _ask(args, payload: dict) -> tuple[dict, float]:
+    """One chat request, three tries on transport errors; (body, seconds)."""
+    last = None
+    for attempt in range(3):
+        try:
+            t0 = time.time()
+            body = chat_raw(args.server, args.api_key, payload, args.timeout)
+            return body, time.time() - t0
+        except (urllib.error.URLError, TimeoutError, KeyError, ValueError, IndexError) as e:
+            last = e
+            time.sleep(min(30, 3 * 2 ** attempt))
+    raise last
+
+
+def _reply(body: dict) -> tuple[str, str, list | None, str | None, int]:
+    """(content, reasoning, tool_calls, finish_reason, completion tokens) of a reply."""
+    choice = body["choices"][0]
+    msg = choice.get("message") or {}
+    content = strip_think(msg.get("content") or "")
+    reasoning = (msg.get("reasoning_content") or "").strip()
+    if not reasoning:
+        m = re.search(r"(?s)<think>(.*?)</think>", msg.get("content") or "")
+        reasoning = m.group(1).strip() if m else ""
+    tool_calls = msg.get("tool_calls") or None
+    usage = body.get("usage") or {}
+    tokens = int(usage.get("completion_tokens")
+                 or (len(content) + len(reasoning) + len(json.dumps(tool_calls or ""))) // 4)
+    return content, reasoning, tool_calls, choice.get("finish_reason"), tokens
+
+
 def generate_one(item: dict, args, prof: dict, cache_dir: Path) -> dict:
     p = item["prompt"]
     f = prof
@@ -1352,28 +1434,42 @@ def generate_one(item: dict, args, prof: dict, cache_dir: Path) -> dict:
     last_err = None
     for attempt in range(3):
         try:
-            t0 = time.time()
-            body = chat_raw(args.server, args.api_key, payload, args.timeout)
-            choice = body["choices"][0]
-            msg = choice.get("message") or {}
-            content = strip_think(msg.get("content") or "")
-            reasoning = (msg.get("reasoning_content") or "").strip()
-            if not reasoning:
-                m = re.search(r"(?s)<think>(.*?)</think>", msg.get("content") or "")
-                reasoning = m.group(1).strip() if m else ""
-            tool_calls = msg.get("tool_calls") or None
-            usage = body.get("usage") or {}
-            tokens = int(usage.get("completion_tokens")
-                         or (len(content) + len(reasoning) + len(json.dumps(tool_calls or ""))) // 4)
-            ok, why = verdict(content, reasoning, choice.get("finish_reason"), tool_calls,
-                              p.get("response_format"))
+            body, seconds = _ask(args, payload)
+            content, reasoning, tool_calls, finish, tokens = _reply(body)
+            messages = p["messages"]
+            tool_results = None
+            # A tool call from a tools prompt gets a synthetic result and a second
+            # turn, as an API client continues the conversation; the final text
+            # after the tool result is the answer that gets rendered.
+            if p.get("tools") and tool_calls:
+                calls = []
+                for i, call in enumerate(tool_calls):
+                    if isinstance(call, dict):
+                        c = dict(call)
+                        c.setdefault("id", f"call_{i}")
+                        calls.append(c)
+                if calls:
+                    turns = [{"role": "assistant", "content": "", "tool_calls": calls}]
+                    tool_results = []
+                    for c in calls:
+                        out = tool_result_content(p["tools"], c)
+                        turns.append({"role": "tool", "tool_call_id": c["id"], "content": out})
+                        tool_results.append({"tool_call_id": c["id"], "content": out})
+                    messages = [*p["messages"], *turns]
+                    follow = dict(payload)
+                    follow["messages"] = messages
+                    body2, seconds2 = _ask(args, follow)
+                    content, reasoning, tool_calls, finish, tokens2 = _reply(body2)
+                    tokens += tokens2
+                    seconds += seconds2
+            ok, why = verdict(content, reasoning, finish, tool_calls, p.get("response_format"))
             rec = {"key": key, "id": p["id"], "file": p["file"], "sha": p["sha"],
                    "sample": item["sample"], "effort": item["effort"],
-                   "model": args.model, "messages": p["messages"], "tools": p.get("tools"),
-                   "response_format": p.get("response_format"),
+                   "model": args.model, "messages": messages, "tools": p.get("tools"),
+                   "response_format": p.get("response_format"), "tool_results": tool_results,
                    "reasoning": reasoning, "content": content, "tool_calls": tool_calls,
-                   "finish_reason": choice.get("finish_reason"), "tokens": tokens,
-                   "seconds": round(time.time() - t0, 2), "keep": ok, "why": why,
+                   "finish_reason": finish, "tokens": tokens,
+                   "seconds": round(seconds, 2), "keep": ok, "why": why,
                    "version": GENERATE_VERSION}
             tmp = cpath.with_suffix(".tmp")
             tmp.write_text(json.dumps(rec, ensure_ascii=False), encoding="utf-8")

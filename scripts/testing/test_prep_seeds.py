@@ -133,6 +133,58 @@ def main() -> int:
     assert got[2] == {"role": "system", "content": "b"}, got
     print("ok   oMLX's JSON instruction is mirrored and injected on the leading system message")
 
+    # tool_result_content: a deterministic result shaped from the tool's schema.
+    tools = [{"type": "function", "function": {
+        "name": "search_docs", "description": "search",
+        "parameters": {"type": "object", "properties": {
+            "query": {"type": "string"}, "limit": {"type": "integer"},
+            "tags": {"type": "array", "items": {"type": "string"}}},
+            "required": ["query", "limit"], "additionalProperties": False}}}]
+    call = {"id": "c1", "type": "function", "function": {
+        "name": "search_docs", "arguments": json.dumps({"query": "wasm"})}}
+    result = json.loads(prep.tool_result_content(tools, call))
+    assert result == {"query": "wasm", "limit": 1}, result
+    assert prep.tool_result_content(tools, {"function": {"name": "none", "arguments": "{}"}}) == '{"ok": true}'
+    print("ok   a tool result is filled deterministically from the tool schema")
+
+    # generate_one: a tool call gets a synthetic tool result and one more turn.
+    old_raw, old_unit = prep.chat_raw, prep._unit
+    calls = []
+
+    def fake_raw(server, key, payload, timeout):
+        calls.append(payload)
+        if len(calls) == 1:
+            return {"choices": [{"finish_reason": "tool_calls", "message": {
+                "content": "", "tool_calls": [{**call}]}}],
+                "usage": {"completion_tokens": 12}}
+        return {"choices": [{"finish_reason": "stop", "message": {
+            "content": "Found one page on wasm.", "reasoning_content": "ok"}}],
+            "usage": {"completion_tokens": 20}}
+
+    try:
+        prep.chat_raw, prep._unit = fake_raw, lambda *parts: 0.5
+        with tempfile.TemporaryDirectory() as td:
+            prompt = {"id": "seed-generic:a#00", "file": "seed-generic", "sha": "s1",
+                      "messages": [{"role": "user", "content": "search docs for wasm"}],
+                      "tools": tools, "response_format": None}
+            args = types.SimpleNamespace(model="m", server="s", api_key=None, timeout=1,
+                                         max_tokens=100, seed=0)
+            prof = {"sampling": {"temperature": 1.0}, "thinking_on": {"enable_thinking": True},
+                    "effort": {"max": "xhigh", "medium": "medium", "low": "low"}}
+            item = {"prompt": prompt, "sample": 0, "effort": "max"}
+            rec = prep.generate_one(item, args, prof, Path(td))
+            assert rec["keep"] and rec["content"] == "Found one page on wasm.", rec
+            assert [m["role"] for m in rec["messages"]] == ["user", "assistant", "tool"], rec
+            assert rec["messages"][1]["tool_calls"][0]["id"] == "c1"
+            assert json.loads(rec["messages"][2]["content"]) == {"query": "wasm", "limit": 1}
+            assert rec["tool_results"][0]["tool_call_id"] == "c1"
+            assert rec["tokens"] == 32 and len(calls) == 2, rec
+            assert calls[1]["messages"][-1]["role"] == "tool"
+            assert calls[1].get("tools") == tools
+    finally:
+        prep.chat_raw, prep._unit = old_raw, old_unit
+    print("ok   generate_one follows a tool call with a tool result and a final turn")
+
     # The seed system prompt asks for the schema shape and strict schemas.
     system = prep.SEED_SYSTEM.format(n=8) + prep.SEED_TOOLS.format() + prep.SEED_SCHEMA.format()
     assert '"tools"' in system and '"response_format"' in system and '"json_schema"' in system

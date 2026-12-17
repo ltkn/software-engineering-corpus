@@ -1,0 +1,7 @@
+{
+ "id": "git-diff-review",
+ "domain": "git",
+ "image": "oqh-agent-cpp-shell",
+ "prompt": "Write review.sh: it reads a unified diff from a file given as the first argument and prints one line per changed file, sorted by path: `<path>\\t<added>\\t<removed>\\t<largest_hunk>`, where largest_hunk is the largest number of + or - lines in one hunk. Files with no added or removed lines (a mode-only change) are skipped and counted on stderr as `skipped N`. Tests: `bats tests`.",
+ "check": "bats tests"
+}
