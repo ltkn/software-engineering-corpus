@@ -91,7 +91,7 @@ def _counts(total: int, present: dict[str, float]) -> dict[str, int]:
     raw = {g: total * w / s for g, w in weights.items()}
     counts = {g: int(v) for g, v in raw.items()}
     left = total - sum(counts.values())
-    order = sorted(weights, key=lambda g: (-(raw[g] - counts[g]), MIX_GROUPS.index(g)))
+    order = sorted(weights, key=lambda g: (-(raw[g] - counts[g]), g))
     for g in order[:left]:
         counts[g] += 1
     return {g: n for g, n in counts.items() if n}
@@ -132,81 +132,116 @@ def _load_docs(path: Path, heldout: dict[str, list], group_aliases: dict[str, st
     return docs_sorted
 
 
+def _stratum_key(d: dict, group: str, stratify: bool) -> str:
+    """The coverage stratum of a document: file for corpus/legal, task for agent."""
+    if not stratify:
+        return "__all__"
+    if group in ("corpus", "legal"):
+        f = d.get("file")
+        return Path(str(f)).stem if f else "other"
+    if group == "agent":
+        t = d.get("task") or d.get("id")
+        return str(t) if t else "other"
+    return "__all__"
+
+
+def _split_counts(total: int, names: list[str], weights: dict[str, float]) -> dict[str, int]:
+    """Give every stratum one window when possible, then allocate the rest by weight."""
+    names = sorted(names)
+    if total <= 0 or not names:
+        return {}
+    pos = {k: max(0.0, float(weights.get(k, 1.0))) for k in names}
+    if not any(pos.values()):
+        pos = {k: 1.0 for k in names}
+    if len(names) > total:
+        return {k: 1 for k in sorted(names, key=lambda x: (-pos[x], x))[:total]}
+    out = {k: 1 for k in names}
+    left = total - len(names)
+    if left:
+        for k, v in _counts(left, pos).items():
+            out[k] += v
+    return out
+
+
 def _sample_windows(docs: list[dict], counts: dict[str, int], seq: int, rng: random.Random,
-                    tokenizer, *, long_window: bool) -> tuple[list[dict], dict]:
-    """Sample windows from a group's documents, deterministic in sorted key order."""
+                    tokenizer, *, long_window: bool,
+                    strata_weights: dict[str, float] | None = None,
+                    stratify: bool = True) -> tuple[list[dict], dict, dict]:
+    """Sample windows by group, stratified by file (corpus/legal) or task (agent)."""
     by_group: dict[str, list[dict]] = {}
     for d in docs:
         by_group.setdefault(d["group"], []).append(d)
     windows: list[dict] = []
     source_counts: dict[str, int] = {}
+    stratum_counts: dict[str, int] = {}
     for group, n in counts.items():
         group_docs = by_group.get(group, [])
         if not group_docs:
             continue
-        pieces: list[tuple[str, list[int]]] = []
-        if long_window:
-            # Long windows stay inside a whole agent session / long document.
-            for d in group_docs:
+        strata: dict[str, list[dict]] = {}
+        for d in group_docs:
+            strata.setdefault(_stratum_key(d, group, stratify), []).append(d)
+        pieces_by: dict[str, list[tuple[str, list[int]]]] = {}
+        for sk, sdocs in sorted(strata.items()):
+            pieces: list[tuple[str, list[int]]] = []
+            for d in sdocs:
                 ids = _tokenize(tokenizer, d["text"])
-                if len(ids) >= seq:
-                    pieces.append((str(d.get("key")), ids))
-            if not pieces:
-                raise SystemExit(f"long: no document in group {group!r} reaches {seq} tokens")
-        else:
-            # Short windows may cross short answer boundaries; long sessions
-            # still contribute their full token pool.
-            for d in group_docs:
-                ids = _tokenize(tokenizer, d["text"])
-                if ids:
-                    pieces.append((str(d.get("key")), ids))
-        total = sum(len(ids) for _, ids in pieces)
-        if total < seq:
-            raise SystemExit(f"group {group!r} has only {total} tokens; need {seq} per window")
-        if long_window:
-            starts: list[tuple[int, int, str]] = []
-            for pi, (key, ids) in enumerate(pieces):
-                if len(ids) >= seq:
-                    starts.append((0, len(ids) - seq + 1, key))
-            for _ in range(n):
-                pi = rng.randrange(len(pieces))
-                key, ids = pieces[pi]
-                if len(ids) < seq:
-                    # pick the next long enough piece deterministically
-                    for k in range(len(pieces)):
-                        key, ids = pieces[(pi + k) % len(pieces)]
-                        if len(ids) >= seq:
-                            break
-                lo = 0
-                hi = len(ids) - seq
-                start = rng.randrange(lo, hi + 1) if hi > 0 else 0
-                win = ids[start:start + seq]
-                windows.append({"group": group, "key": key, "start": start,
-                                "tokens": win})
-                source_counts[group] = source_counts.get(group, 0) + 1
-        else:
-            flat: list[int] = []
-            for _, ids in pieces:
-                flat.extend(ids)
-            hi = len(flat) - seq
-            for _ in range(n):
-                start = rng.randrange(hi + 1) if hi > 0 else 0
-                win = flat[start:start + seq]
-                windows.append({"group": group, "key": pieces[0][0] if len(pieces) == 1 else "group",
-                                "start": start, "tokens": win})
-                source_counts[group] = source_counts.get(group, 0) + 1
-    return windows, source_counts
+                if not ids:
+                    continue
+                if long_window and len(ids) < seq:
+                    continue
+                pieces.append((str(d.get("key")), ids))
+            if pieces:
+                pieces_by[sk] = pieces
+        if not pieces_by:
+            raise SystemExit(f"long: no document in group {group!r} reaches {seq} tokens"
+                             if long_window else f"group {group!r} has no tokens")
+        weights = {sk: (strata_weights.get(sk, 1.0) if strata_weights else 1.0)
+                   for sk in pieces_by}
+        alloc = _split_counts(n, list(pieces_by), weights)
+        for sk in sorted(alloc):
+            k = alloc[sk]
+            pieces = pieces_by[sk]
+            if not long_window:
+                flat: list[int] = []
+                for _, ids in pieces:
+                    flat.extend(ids)
+                if len(flat) < seq:
+                    raise SystemExit(f"group {group!r} stratum {sk!r} has {len(flat)} tokens; need {seq}")
+                hi = len(flat) - seq
+                for _ in range(k):
+                    start = rng.randrange(hi + 1) if hi > 0 else 0
+                    win = flat[start:start + seq]
+                    windows.append({"group": group, "stratum": sk,
+                                    "key": pieces[0][0] if len(pieces) == 1 else sk,
+                                    "start": start, "tokens": win})
+                    source_counts[group] = source_counts.get(group, 0) + 1
+                    stratum_counts[sk] = stratum_counts.get(sk, 0) + 1
+            else:
+                for _ in range(k):
+                    pi = rng.randrange(len(pieces))
+                    key, ids = pieces[pi]
+                    hi = len(ids) - seq
+                    start = rng.randrange(hi + 1) if hi > 0 else 0
+                    win = ids[start:start + seq]
+                    windows.append({"group": group, "stratum": sk, "key": key,
+                                    "start": start, "tokens": win})
+                    source_counts[group] = source_counts.get(group, 0) + 1
+                    stratum_counts[sk] = stratum_counts.get(sk, 0) + 1
+    return windows, source_counts, stratum_counts
 
 
 def _make_artifact(kind: str, model: str, profile: str, source: str, tokenizer,
                    docs: list[dict], mix: dict[str, float], counts: dict[str, int],
                    seq: int, seed: int, rng: random.Random, long_window: bool,
-                   docs_path: Path) -> dict:
-    windows, source_counts = _sample_windows(
-        docs, counts, seq, rng, tokenizer, long_window=long_window)
+                   docs_path: Path, strata_weights: dict[str, float] | None = None,
+                   stratify: bool = True) -> dict:
+    windows, source_counts, stratum_counts = _sample_windows(
+        docs, counts, seq, rng, tokenizer, long_window=long_window,
+        strata_weights=strata_weights, stratify=stratify)
     rng.shuffle(windows)
-    flat = [{"group": w["group"], "key": w["key"], "start": w["start"],
-             "tokens": w["tokens"]} for w in windows]
+    flat = [{"group": w["group"], "stratum": w["stratum"], "key": w["key"],
+             "start": w["start"], "tokens": w["tokens"]} for w in windows]
     token_ids = [i for w in flat for i in w["tokens"]]
     meta = {
         "schema": 1,
@@ -221,6 +256,7 @@ def _make_artifact(kind: str, model: str, profile: str, source: str, tokenizer,
         "mix": mix,
         "planned": counts,
         "sampled": source_counts,
+        "strata": stratum_counts,
         "documents": str(docs_path),
         "documents_sha256": hashlib.sha256(docs_path.read_bytes()).hexdigest(),
         "tokens_sha256": _hash_ids(token_ids),
@@ -249,6 +285,10 @@ def main(argv=None) -> int:
     ap.add_argument("--long-seq-length", type=int, default=4096, help="long window tokens (default 4096)")
     ap.add_argument("--long-mix", default=DEFAULT_MIX, help="long-window group shares")
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--manifest", default=str(Path(__file__).resolve().parent.parent / "manifest.json"),
+                    help="manifest.json for file shares (default: repo manifest)")
+    ap.add_argument("--no-stratify", action="store_true",
+                    help="disable per-file corpus / per-task agent stratification")
     ap.add_argument("--out", help="short artifact path (default answers-dir/oqh-calib-<profile>.json)")
     ap.add_argument("--long-out", help="long artifact path")
     ap.add_argument("--dry-run", action="store_true", help="print the plan, write nothing")
@@ -277,6 +317,15 @@ def main(argv=None) -> int:
     if not docs:
         print(f"no usable documents in {docs_path}", file=sys.stderr)
         return 1
+    file_weights: dict[str, float] = {}
+    manifest_path = Path(args.manifest).expanduser()
+    if manifest_path.exists():
+        try:
+            for f in json.loads(manifest_path.read_text(encoding="utf-8")).get("files", []):
+                file_weights[str(f["id"])] = float(f.get("share", 0) or 0)
+        except (OSError, ValueError, KeyError):
+            file_weights = {}
+    stratify = not args.no_stratify
 
     mix = _parse_mix(args.mix)
     present = {g: sum(1 for d in docs if d["group"] == g) for g in mix}
@@ -289,7 +338,7 @@ def main(argv=None) -> int:
     print(f"oqh_calibration: {len(docs)} documents, {sum(d['tokens'] for d in docs):,} tokens "
           f"from {docs_path}", flush=True)
     print(f"oqh_calibration: {args.samples} x {args.seq_length} tokens, groups {counts}, "
-          f"seed {args.seed}", flush=True)
+          f"strata {'file/task' if stratify else 'off'}, seed {args.seed}", flush=True)
     if args.dry_run:
         return 0
 
@@ -297,7 +346,7 @@ def main(argv=None) -> int:
     out = Path(args.out).expanduser() if args.out else adir / f"oqh-calib-{args.profile}.json"
     artifact = _make_artifact("oqh-calib", args.model, args.profile, source, tokenizer,
                               docs, mix, counts, args.seq_length, args.seed, rng,
-                              False, docs_path)
+                              False, docs_path, strata_weights=file_weights, stratify=stratify)
     _write_json(out, artifact)
     print(f"oqh_calibration: wrote {out} ({artifact['samples']} x {artifact['seq_length']} "
           f"= {artifact['token_count']:,} tokens)", flush=True)
@@ -311,7 +360,8 @@ def main(argv=None) -> int:
         srng = random.Random(args.seed)
         sartifact = _make_artifact("oqh-calib-sens", args.model, args.profile, source, tokenizer,
                                    docs, sens_mix, sens_counts, args.sens_seq_length,
-                                   args.seed, srng, False, docs_path)
+                                   args.seed, srng, False, docs_path, strata_weights=file_weights,
+                                   stratify=stratify)
         _write_json(sout, sartifact)
         print(f"oqh_calibration: wrote {sout} ({sartifact['samples']} x {sartifact['seq_length']} "
               f"= {sartifact['token_count']:,} tokens)", flush=True)
@@ -330,7 +380,8 @@ def main(argv=None) -> int:
         lrng = random.Random(args.seed)
         lartifact = _make_artifact("oqh-calib-long", args.model, args.profile, source, tokenizer,
                                    long_docs, long_mix, long_counts, args.long_seq_length,
-                                   args.seed, lrng, True, long_path)
+                                   args.seed, lrng, True, long_path, strata_weights=file_weights,
+                                   stratify=stratify)
         lartifact["long_min_document_tokens"] = args.long_seq_length
         _write_json(lout, lartifact)
         print(f"oqh_calibration: wrote {lout} ({lartifact['samples']} x {lartifact['seq_length']} "

@@ -1,0 +1,7 @@
+{
+ "id": "ts-query-cache",
+ "domain": "typescript",
+ "image": "oqh-agent-node",
+ "prompt": "A Vue/TanStack-style query cache in src/queryCache.ts returns stale data after invalidate() and lets an older request overwrite a newer one. Fix the cache without changing its public API. Run `npm test` (TypeScript compile plus node:test).",
+ "check": "npm test"
+}

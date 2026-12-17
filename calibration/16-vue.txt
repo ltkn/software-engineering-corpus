@@ -667,3 +667,21 @@ props (tenantId, pageSize) own the query identity — change them and a differen
 Why: one-way data flow keeps the explanation short: fetch writes rows, rows drive state, state drives the template, the template never writes back except through emit. The first hypothesis when the table shows stale pages is "the cache is wrong"; it is killed faster by asking who owns the write — only load() writes rows, and load() aborts its predecessor, so a stale render means two loaders exist (usually a duplicate component instance with the same key, or a second fetch in a watcher patching rows on the side). The discriminating check per owner: remove the abort and the slow-then-fast test fails; remove the empty branch and the zero-rows test renders a bare table; change :key to the array index and the reorder test re-renders every row.
 Pitfall: explaining via implementation (naming refs and locals) instead of ownership — a rename then invalidates the explanation; or adding a fifth state boolean for refreshing, recreating the impossible combinations the four-string state removed.
 Verification: deletion test per owner (each removal names its failing test); a reviewer who has only this block can predict which test fails for each deletion without opening the file.
+
+---
+
+Goal: Avoid a stale request overwriting a newer filter result in a Vue 3 search screen.
+Context: A search input updates a ref; each keystroke requests /api/search?q=...; responses arrive out of order and the older query wins.
+Acceptance: using AbortController per request, a request sequence number or TanStack Query key, cancelling on unmount, debouncing input, and a test where the slow first response arrives after the fast second one.
+
+---
+
+Goal: Use defineModel and component events without breaking TypeScript consumers.
+Context: A Vue 3.5 date-range component should support v-model, a min/max prop and a change event; a parent may pass v-model:start and v-model:end.
+Acceptance: typed defineModel declarations, defineProps/defineEmits, modifier handling, event payload types, how to keep the model and emitted change in sync, and a vue-tsc test that a misspelled event fails type-checking.
+
+---
+
+Goal: Keep a Vue list interactive while a background refresh is running.
+Context: A table of 200 rows is refetched every 30 seconds; a full-page loading spinner clears the table and loses focus. The user must be able to keep reading and open a row.
+Acceptance: distinguishing initial loading from background refresh, preserving row key identity, not replacing the array reference unnecessarily, aria-live announcements, an error banner with retry, and a test that focus survives a refresh.

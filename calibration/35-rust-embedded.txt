@@ -216,3 +216,27 @@ Acceptance: allowed and forbidden feature flags, how to pin versions and review 
 Goal: Evaluate running Reticulum natively on an ESP32 LoRa board with rns-rs instead of RNode firmware plus a host.
 Context: rns-rs splits Reticulum into no_std protocol crates (rns-core, rns-crypto with an ESP-IDF crypto backend) and std networking crates, and includes an ESP32 LoRa transport firmware targeting the Heltec WiFi LoRa 32 V3. Our hardware is the Heltec V4 (ESP32-S3 with an external PA). The project states that physical radio hardware validation is not yet claimed.
 Acceptance: which crates can run on the device and what stays on a host, memory and flash budget on the ESP32-S3, porting the board support from V3 to V4 (pins, PA control and legal transmit power), a bench test plan against Python Reticulum nodes, and the decision criteria versus RNode firmware.
+
+---
+
+Goal: Write a no_std ESP32-C6 firmware with esp-hal that reads a sensor over I2C and logs with defmt.
+Context: ESP32-C6, esp-hal 1.x, a single I2C sensor at address 0x44, and probe-rs as the runner. No allocator is available.
+Acceptance: the embassy or blocking main entry point, GPIO configuration for SDA/SCL, the I2C driver and clock configuration, a bus error type, defmt logging over RTT, and a host test for the sensor conversion logic.
+
+---
+
+Goal: Choose between esp-hal and esp-idf-hal for a Rust firmware on an ESP32-C6.
+Context: The product needs Wi-Fi, OTA over HTTPS, NVS credentials and a small sensor task. The team already uses ESP-IDF 6.x for the C firmware.
+Acceptance: what each stack provides, binary size and build tooling, async support, Wi-Fi/TLS and OTA availability, NVS APIs, FFI boundaries, and a recommendation for a product that must ship with secure boot and rollback.
+
+---
+
+Goal: Build an embassy task set on an ESP32-C6 that reads a button, blinks an LED and sleeps between events.
+Context: embassy-executor with esp-hal, a button on GPIO 9 to ground, an LED on GPIO 8, and a 10-second heartbeat.
+Acceptance: the executor and spawner setup, GPIO input pull-up and debounce, Timer and select, a shared state without blocking, idle sleep support, and a test using a mock time driver.
+
+---
+
+Goal: Debug a no_std binary that links but prints nothing over defmt/RTT.
+Context: probe-rs flash and run succeed, but no log output appears. The firmware uses defmt and panic-probe on an ESP32-C6.
+Acceptance: the defmt linker section and probe-rs RTT configuration, the correct ELF loaded, the panic handler, log level filters, a minimal blinking test, and how to tell a reset loop from a missing logger.

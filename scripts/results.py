@@ -187,6 +187,17 @@ def written_cell(r: dict) -> str:
     return "-" if p is None else f"{p:.4f}"
 
 
+def stack_ppl(r: dict) -> float | None:
+    files = (r.get("ppl") or {}).get("files") or {}
+    vals = [v for k, v in files.items() if k.startswith("heldout-written-") and k != WRITTEN]
+    return sum(vals) / len(vals) if vals else None
+
+
+def stack_cell(r: dict) -> str:
+    p = stack_ppl(r)
+    return "-" if p is None else f"{p:.4f}"
+
+
 def agent_cell(r: dict) -> str:
     ae = r.get("agent_eval") or {}
     q, g = ae.get("quant"), ae.get("generator")
@@ -201,14 +212,15 @@ def cmd_table(a) -> int:
         print("no scored runs yet")
         return 0
     rows.sort(key=lambda r: (Path(r["quant"]).name.rsplit("-oQ", 1)[0], r.get("level", 0), r.get("created", "")))
-    head = f"{'quant':46s} {'GB':>5s} {'PPL all':>8s} {'PPL wse':>8s} {'agent (quant vs gen)':>22s}"
+    head = f"{'quant':46s} {'GB':>5s} {'PPL all':>8s} {'PPL wse':>8s} {'PPL stack':>9s} {'agent (quant vs gen)':>22s}"
     print(head)
     print("-" * len(head))
     for r in rows:
         name = Path(r["quant"]).name
         print(f"{name[:46]:46s} {fmt(r.get('gb'), '5.1f')} {ppl_cell(r):>8s} "
-              f"{written_cell(r):>8s} {agent_cell(r):>22s}")
+              f"{written_cell(r):>8s} {stack_cell(r):>9s} {agent_cell(r):>22s}")
     print("\nPPL: heldout perplexity, lower is better. PPL wse is the same written SE text in every run;\n"
+          "PPL stack averages the written Spring, Vue, Rust/embedded and ESP32/mesh heldouts;\n"
           "the own-conversation files are each run's held-out prompts (compare only within one run).\n"
           "agent: quant solved / sessions vs generator solved / sessions on the same tasks.")
     return 0
@@ -275,6 +287,9 @@ def cmd_compare(a) -> int:
     txt, v = change((la.get("files") or {}).get(WRITTEN), (lb.get("files") or {}).get(WRITTEN), True, True)
     if txt != "-":
         lines.append(("PPL written SE", txt, v))
+    txt, v = change(stack_ppl(A), stack_ppl(B), True, True)
+    if txt != "-":
+        lines.append(("PPL written stack", txt, v))
     qa, qb = (A.get("agent_eval") or {}).get("quant"), (B.get("agent_eval") or {}).get("quant")
     if qa and qb:
         ra, rb = qa["solved"] / qa["sessions"], qb["solved"] / qb["sessions"]

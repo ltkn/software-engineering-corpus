@@ -1,6 +1,3 @@
-# 29-llm-integration.txt
-# shape: mirror of 19-architecture ADRs (Decision context → Options → Recommendation with conditions → Reversibility → Verification)
-
 Decision context: An LLM dependency exists inside checkout recovery.
 Options: embed the LLM SDK directly, wrap it behind a port with a deterministic fallback, or drop LLM features from the product.
 Recommendation with conditions: port + deterministic fallback is the default; timeout/spend cap/output DTO validation at the port boundary; fall back to the bounded answer set on any LLM failure mode. Direct SDK embedding is rejected: a third-party model then writes into the transaction domain.

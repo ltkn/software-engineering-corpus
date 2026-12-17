@@ -1,0 +1,6 @@
+{
+  "name": "query-cache-task",
+  "private": true,
+  "type": "module",
+  "scripts": {"test": "tsc && node --test tests/*.test.js"}
+}

@@ -242,3 +242,21 @@ Acceptance: rust-version in Cargo.toml, Cargo's MSRV-aware resolver (the default
 Goal: Fix the build after a toolchain update fails with never-type fallback errors.
 Context: error: never type fallback affects this call to an `unsafe` function (never_type_fallback_flowing_into_unsafe) in our code, and a similar error from dependency_on_unit_never_type_fallback inside a dependency. Both were warnings before Rust 1.92.
 Acceptance: what never-type fallback is in plain words, why the lints became errors, fixing our code with explicit type annotations, handling the error in a dependency (update it, or patch temporarily), and pinning the toolchain in CI so such changes land on purpose.
+
+---
+
+Goal: Fix a Tokio task that holds a std MutexGuard across an await.
+Context: let mut state = state.lock().unwrap(); let user = client.fetch(id).await?; state.insert(id, user); the compiler says the future is not Send.
+Acceptance: why the guard is not Send, how to shorten the critical section, when to use tokio::sync::Mutex instead, the cost of an async mutex, and a test that cancels the task mid-await without leaving the state locked.
+
+---
+
+Goal: Design error types for a Rust library that also exposes a CLI.
+Context: The library has I/O, parse and validation failures. The CLI needs a concise message and an exit code; callers need to match the variants.
+Acceptance: a thiserror-style enum, a source chain, no stringly-typed errors, when to use anyhow at the binary boundary, how to avoid leaking secrets in Display, and a test that each variant maps to the expected exit code.
+
+---
+
+Goal: Wrap a small C sensor library in a safe Rust API.
+Context: The C API has init, read, close and returns a negative error code; the device is not thread-safe. The Rust wrapper should own the handle and close it on drop.
+Acceptance: the opaque handle and lifetime, null checks, converting errno/return codes, Send/Sync bounds, a Drop implementation, panic safety across FFI, and a test against a mocked C backend.

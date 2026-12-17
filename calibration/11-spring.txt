@@ -716,3 +716,27 @@ finally {
 Why: the first version counted every Basic-authenticated request per IP, five a minute. Integrations that authenticate on every call hit 429 with correct passwords, and an office behind one NAT address shared one allowance — while a guesser rotating addresses was never slowed. Counting attempts measured legitimate traffic; counting failures measures guessing. Reserving before the check, rather than recording after it, is what stops twenty concurrent guesses from all passing a "fewer than five so far" test at once; the refund on success keeps a user's own logins from consuming their allowance.
 Misconfiguration: a per-IP key alone; incrementing after the password check; checking the password even when the allowance is exhausted, which keeps the endpoint useful as an oracle.
 Verification: MockMvc tests with distinct `remoteAddr` values: thirty successes from one address all pass, five failures for one account from five addresses lock it, and twenty-four concurrent wrong guesses yield exactly five 401s.
+
+---
+
+Goal: Add method security to a Spring Boot 4 service without scattering ownership checks.
+Context: InvoiceService.findById returns any invoice; a controller already checks the principal, but a scheduled job calls the service directly. Move the ownership rule into the service.
+Acceptance: @EnableMethodSecurity and @PreAuthorize expressions, a permission bean, the difference between @PreAuthorize and @PostAuthorize, why a self-invocation bypasses the proxy, and a test that both HTTP and the scheduler are denied for another tenant.
+
+---
+
+Goal: Decide when to use a transaction with a remote call in a Spring Boot 4 service.
+Context: An order write calls a pricing HTTP service and then saves the order. Under load the database pool is exhausted; the call takes 300 ms on average and sometimes 2 seconds.
+Acceptance: where the transaction begins, why a connection is held during the HTTP call, a refactor with a short transaction, an outbox alternative, idempotency on retry, and a test that verifies no connection is held while the client is blocked.
+
+---
+
+Goal: Migrate a Spring Boot 4 app to virtual threads without breaking backpressure.
+Context: The app enables spring.threads.virtual.enabled for all endpoints, including a streaming endpoint that writes large ZIP files. After the change memory rises and the stream stalls.
+Acceptance: what virtual threads change, why bounding concurrency still matters, pinned threads and synchronized blocks, the streaming endpoint's backpressure, a load test with p99 and carrier count, and which endpoints should stay on platform threads.
+
+---
+
+Goal: Test a Spring Security 7 rule that denies access when an endpoint has no @Access annotation.
+Context: The app uses a custom AuthorizationManager; a new endpoint was added without an annotation and shipped open. A test should fail the build when a handler has no explicit rule.
+Acceptance: an ApplicationContext or MockMvc test that scans handler methods, the fallback deny rule, how to permit intentionally public endpoints, the difference between authenticated and authorized, and a test that a missing annotation fails with the handler name.

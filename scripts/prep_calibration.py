@@ -1702,12 +1702,16 @@ def do_render(out: Path, args) -> int:
             session_docs[sha(f"{orig}|copy{copy}")] = {**doc, "copy": copy}
 
     passages = []
+    passage_rows = []
     if "corpus" in PROFILES[args.profile]:
-        passages = [b["text"] for b in read_jsonl(out / "blocks.jsonl") if b["mode"] == "passage"]
-    for t in passages:
+        passage_rows = [b for b in read_jsonl(out / "blocks.jsonl") if b["mode"] == "passage"]
+        passages = [b["text"] for b in passage_rows]
+    for b in passage_rows:
+        t = b["text"]
         k = sha(f"{args.seed}|passage|{t}")
         texts.append((k, t))
-        doc_meta[k] = {"group": "passage", "kind": "passage"}
+        doc_meta[k] = {"group": "passage", "kind": "passage",
+                       "file": b.get("file"), "id": b.get("id")}
 
     agent = place_agent_sessions(session_texts, texts, agent_share(args.mix, args.profile), tok, args.seed)
     texts += agent.pop("texts")

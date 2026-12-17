@@ -702,8 +702,10 @@ run_stage build "$D_BUILD" env OQH_OVERWRITE=1 \
     OQH_IMATRIX_SAMPLES="$OQH_IMATRIX_SAMPLES" OQH_IMATRIX_SEQLEN="$OQH_IMATRIX_SEQLEN" \
     "$CORPUS_REPO/scripts/omlx_oqh.sh" "$LEVEL" "$NAME"
 
-# Heldout perplexity: the written SE text plus this run's held-out conversations.
-EVAL_FILES=("$CORPUS_REPO/eval/heldout-written-se.txt")
+# Heldout perplexity: the independent written stack texts plus this run's held-out conversations.
+EVAL_FILES=()
+for f in "$CORPUS_REPO"/eval/heldout-written-*.txt; do [ -f "$f" ] && EVAL_FILES+=("$f"); done
+[ "${#EVAL_FILES[@]}" -gt 0 ] || EVAL_FILES=("$CORPUS_REPO/eval/heldout-written-se.txt")
 while IFS= read -r f; do [ -f "$f" ] && EVAL_FILES+=("$f"); done < <(ls "$RUN"/heldout/heldout-*.txt 2>/dev/null || true)
 D_SCORE="$(printf '%s|%s|%s|%s' "$D_BUILD" "$(cat "${EVAL_FILES[@]}" 2>/dev/null | hash_of)" \
     "${OQ_SKIP_PPL:-0}" "$(hash_of < "$CORPUS_REPO/scripts/ppl_heldout.py")" | hash_of)"

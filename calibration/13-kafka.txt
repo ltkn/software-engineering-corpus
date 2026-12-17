@@ -483,3 +483,9 @@ Wiring: shipper watches produce-block rate and buffer fullness; on sustained bac
 Why: unbounded shipper buffering converts one broker incident into simultaneous shipper outages fleet-wide; pausing keeps the data safe where it already sits.
 Misconfiguration: retry queue unbounded in memory, a broker slowdown exhausting every shipper's heap within minutes of the original incident.
 Verification: broker-stall drill shows paused tailing, bounded spill growth, zero shipper restarts; resume drains the spill in offset order with no gaps.
+
+---
+
+Goal: Keep a sensor command consumer from committing offsets after a failed actuator write.
+Context: A Kafka 4.3 topic with 12 partitions and a consumer group that writes commands to an ESP32 gateway over MQTT. The consumer currently uses enable.auto.commit=true and loses commands when the gateway is offline.
+Acceptance: manual commit after the actuator acknowledges, a retry/DLQ topic with the failure reason, idempotency by command id, how a rebalance revokes partitions, and a test that kills the gateway before commit and verifies the command is redelivered.

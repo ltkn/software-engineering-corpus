@@ -336,3 +336,21 @@ Acceptance: writing a query for a resource type, reviewing the results against c
 Goal: Check that our cluster and workloads are ready for nodes without cgroup v1.
 Context: The next Kubernetes upgrade removes cgroup v1 support. Some node pools run an older OS image; a few services run old JDK builds and an old monitoring agent.
 Acceptance: how to check the cgroup version per node, JVM versions that understand cgroup v2 limits (and the risk of an old JVM sizing its heap from the host), agents that read cgroup files, and the order of node-pool upgrades.
+
+---
+
+Goal: Publish the Spring Boot image from GitHub Actions with least privilege and no long-lived AWS keys.
+Context: The workflow runs on push to main, builds with Maven, pushes to ECR and deploys to ECS. The current workflow stores AWS access keys in repository secrets and uses `permissions: write-all`.
+Investigation: Check the OIDC trust policy, the ECR repository policy and the ECS task execution role. The build needs only id-token: write and contents: read; the deploy job needs the same plus the environment.
+Decisions: Use GitHub OIDC with a short-lived role, scope permissions per job, pin action SHAs, and keep the image tag as the commit SHA.
+Verification: A dry run on a pull request cannot assume the deploy role; a push to main gets a temporary credential, pushes the image and updates the service; the workflow fails if the tag is not the commit SHA.
+Outcome: No long-lived keys remain; the workflow is reproducible from the commit and the environment.
+
+---
+
+Goal: Make an ESP32 firmware release job that keeps the OTA image and the rollback slot consistent.
+Context: GitHub Actions builds the firmware with ESP-IDF, creates the OTA binary and publishes it to an object store. The device fetches the manifest over HTTPS and compares the version. A bad build was published once and devices rolled back.
+Investigation: Read the release manifest, the version source and the signer. The manifest was written before the binary finished uploading; the device saw a new version with a half-written object.
+Decisions: Upload the binary first, verify its hash, then write the manifest atomically; sign the manifest; keep the previous two releases; never overwrite an existing version.
+Verification: A test job serves the manifest only after the object is complete; a device test downloads, verifies the signature and hash, and rejects a truncated image.
+Outcome: A release is either fully visible or absent; devices never see a partial OTA image.

@@ -238,3 +238,51 @@ Acceptance: a comparison from the current datasheets (cores, sleep currents, BLE
 Goal: Build a Matter-over-Thread contact sensor on an ESP32-C6 with esp-matter.
 Context: Battery powered, door contact on a GPIO. Must work with any Matter controller through a Thread border router.
 Acceptance: the device type and clusters, sleepy end device settings, commissioning over BLE, factory data and the device attestation certificates (and what production requires), OTA through Matter, and testing with Home Assistant's Matter integration.
+
+---
+
+Goal: Bring up an ESP32-C6 sleepy end device on a Zigbee network and keep its parent poll interval from draining the battery.
+Context: ESP-IDF 6.x with the Espressif Zigbee SDK, a temperature sensor sampled every 2 minutes, and a CR2032 supply. The device must receive a configuration command within 10 seconds of wake-up and stay asleep otherwise.
+Acceptance: the commissioning flow with install code or touchlink, a sleepy end device configuration, the poll interval and wake window, how the parent is stored in NVS, a recovery path when the parent is lost, and measured average current in sleep and during poll.
+
+---
+
+Goal: Commission an ESP32-C6 Matter device without rebuilding its QR payload after every boot.
+Context: A Matter-over-Thread sensor node with a factory partition, NVS and a 128-bit unique node id. The device is commissioned once and can be factory reset with a button held for 10 seconds.
+Acceptance: generating and storing the onboarding payload, the passcode/discriminator pair, the Thread dataset and the node id, the commissioning window timeout, how factory reset clears NVS and the fabric table, and why a new random discriminator on every boot breaks the label.
+
+---
+
+Goal: Make an OTA image roll back when the new firmware fails its sensor self-test.
+Context: ESP-IDF OTA with two application slots and otadata on a 4 MB partition table. A new image boots, starts Wi-Fi and the sensor task, then marks itself valid only if both finish the self-test.
+Acceptance: partition table and otadata layout, esp_ota_begin/write/end state, pending verification and rollback, the self-test before esp_ota_mark_app_valid_cancel_rollback, and what happens on power loss during write, first boot and confirmation.
+
+---
+
+Goal: Protect NVS credentials with NVS encryption and secure boot v2 on an ESP32-C6.
+Context: The device stores a Wi-Fi passphrase, a device certificate and calibration constants in NVS. Flash is read in the field and the product needs signed firmware.
+Acceptance: the NVS key partition and encrypted namespace, why the key must be generated on-device and not shared between units, secure boot v2 key and signature layout, the eFuse state, and how to test a factory reset plus re-provisioning without bricking the board.
+
+---
+
+Goal: Build a small Thread mesh with an ESP32-C6 border router and two sleepy sensors.
+Context: One C6 is the border router connected to the LAN; two C6 sensors are sleepy end devices; the OpenThread dataset must be generated once and written to all three. The border router also advertises a service to the local network.
+Acceptance: OpenThread role configuration, dataset creation and commissioning, the role of the border router and its multicast forwarding, child timeout and poll period on the sleepy nodes, and a test where a sensor rejoins after the border router restarts.
+
+---
+
+Goal: Add a BLE Wi-Fi provisioning path to an ESP32-C6 sensor without a screen.
+Context: The sensor is factory-reset at a customer site. A phone app scans a BLE service, sends the SSID and passphrase, and the device joins Wi-Fi and reports its IP address.
+Acceptance: the provisioning manager or a custom GATT service, the proof-of-possession field, storing credentials in encrypted NVS, the provisioning timeout, how the app learns success or failure, and the fallback when the phone disconnects mid-transfer.
+
+---
+
+Goal: Keep an ESP32-C6 sensor alive on a battery while it alternates between Wi-Fi and 802.15.4.
+Context: The node uploads a batch every hour over Wi-Fi and otherwise listens on a Thread mesh. Light sleep is enabled and a GPIO wakes it when a motion input changes.
+Acceptance: radio coexistence configuration, light-sleep entry and wake sources, the Wi-Fi/BLE/802.15.4 state machine, the modem sleep and DTIM settings, the GPIO wake ISR and debounce, and the measured current for idle, poll and upload.
+
+---
+
+Goal: Create a reusable ESP-IDF component for a sensor node with a clean Kconfig and no global state.
+Context: A new component reads a sensor over I2C, publishes readings to a queue and exposes a Kconfig option for the sample period. Two projects will use it.
+Acceptance: idf_component_register with REQUIRES/PRIV_REQUIRES, the public header and opaque context, Kconfig defaults and range checks, initialization error propagation, host test with a mock I2C bus, and the app that uses two instances.

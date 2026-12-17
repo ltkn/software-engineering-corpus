@@ -175,3 +175,39 @@ Acceptance: the Matter device type and clusters for air quality and CO2 concentr
 Goal: Detect failing or drifting sensors in a fleet of 200 air-quality nodes.
 Context: Some nodes report flat values for days, some CO2 sensors read 300 ppm high after a year, and some die silently.
 Acceptance: rules for stuck values, impossible values and missing reports, comparing each node with neighbors and with its own history, flagging drift for recalibration, alert thresholds that avoid noise, and a dashboard of sensor health.
+
+---
+
+Goal: Read an SHT45 temperature/humidity sensor over I2C with CRC checking and compensation.
+Context: A battery sensor node with an ESP32-C6; the SHT45 is on a 100 kHz I2C bus and the heater may be enabled briefly after condensation. The reading must be rejected if the CRC fails.
+Acceptance: the command sequence, the conversion delay, CRC-8 polynomial/init, raw-to-physical conversion, heater control and timing, a retry policy on a bad CRC, and a host test with a mock I2C device.
+
+---
+
+Goal: Calibrate an IMU for tilt sensing on an ESP32-C6.
+Context: A BMI270 or MPU-6050 reports acceleration and angular rate with zero offsets and a different scale per axis. The board is mounted at a fixed angle, and the product needs a level reading after installation.
+Acceptance: reading WHO_AM_I and the configuration registers, six-position or flat-plane offset calibration, accelerometer scale, a complementary or Madgwick filter, storing calibration in NVS, and a test that a known static orientation yields the expected angle.
+
+---
+
+Goal: Run a small int8 TFLM model on an ESP32-C6 and diagnose the arena size.
+Context: A keyword spotting model is converted from TFLite with int8 input and output. The firmware allocates a tensor arena in internal RAM; the model fails to plan with a generic "failed to allocate tensors" error.
+Acceptance: the TFLM MicroMutableOpResolver and MicroInterpreter setup, the quantization parameters for input and output, how to measure the required arena with the recording allocator, PSRAM versus internal RAM limits, and a golden-input test against the TFLite reference.
+
+---
+
+Goal: Recover an I2C bus that is stuck low after a sensor hot-plug.
+Context: A BME280 and an OLED share I2C; after a connector is reinserted, SDA stays low and the driver blocks. The MCU cannot reset the sensor.
+Acceptance: why a stuck slave can hold SDA low, the nine-clock bus recovery sequence with SCL as GPIO, sending STOP, reinitializing the I2C driver, detecting the condition with a timeout, and a test using a GPIO fault-injection hook.
+
+---
+
+Goal: Fuse a temperature sensor and a battery voltage reading into a reliable battery estimate.
+Context: The device reports battery voltage under load and temperature from a nearby sensor. Voltage sags during radio transmission, so a single sample is misleading.
+Acceptance: sampling only when the radio is idle, a simple RC or EMA filter on voltage, temperature compensation for the chemistry, a lookup table or linear model, hysteresis on the percentage, and a test with a recorded load/idle trace.
+
+---
+
+Goal: Add watchdog supervision to a sensor task that can hang on a bus transaction.
+Context: An ESP32-C6 task reads three sensors and publishes every 10 seconds. A stuck I2C transaction currently leaves the task blocked until the watchdog reboots the whole device.
+Acceptance: the task watchdog subscription and timeout, per-transaction timeouts, how to feed the watchdog only after a successful loop, a recovery path that reinitializes the bus, and a test that a simulated hang is logged before reset.

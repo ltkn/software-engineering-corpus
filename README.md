@@ -49,9 +49,9 @@ Weights (default): ~65–70% stack, ~20% thinking (01–05), ~10% finance+anchor
 
 1. extract the corpus prompts and have the served model answer them with thinking on;
 2. run real coding-agent sessions in Docker sandboxes and render every answer/session in the source chat template;
-3. materialize **240 × 512** token windows (`oqh-calib-<profile>.json`) from your rendered documents, optionally 64 × 256 sensitivity windows and 30 × 4096 long-window agent windows;
+3. materialize **240 × 512** token windows (`oqh-calib-<profile>.json`) stratified by corpus file and agent task, optionally 64 × 256 sensitivity windows and 30 × 4096 long-window agent windows;
 4. build an oQh v2 trellis quant with those exact windows (current-main oMLX, separate from the old `feat/oqt` checkout);
-5. score heldout perplexity on `eval/heldout-written-se.txt` plus the run's held-out conversations, and optionally run the agent eval on the quant.
+5. score heldout perplexity on the independent written stack files in `eval/` plus the run's held-out conversations, and optionally run the agent eval on the quant.
 
 `scripts/oqh_pipeline.sh` is idempotent and resumable; settings live in `~/oqup/runs/<name>/settings.env`. Step-by-step setup, options and troubleshooting: **[OQH.md](OQH.md)**. Models are profiles in `models/`; a fine-tune is a variant (`OQH_VARIANT=uncensored`). `scripts/oqh_pipeline.sh results` lists runs; `compare v1 v2` gives a verdict. `scripts/omlx_oqh.sh <level> <name>` builds an oQh quant directly from an existing `oqh-calib` file.
 
@@ -62,10 +62,10 @@ Weights (default): ~65–70% stack, ~20% thinking (01–05), ~10% finance+anchor
 ├── calibration/   # corpus prompts (the model answers them)
 ├── seeds/         # generic.txt, broad.txt, legal.txt: seed lists the model writes prompts from
 ├── legal/         # French law: analysis prompts, fictional cases, LibreJustice searches
-├── agent_tasks/   # 43 coding-agent tasks and their Docker sandbox images
-├── eval/          # heldout-written-se.txt: independent written SE text for heldout PPL
+├── agent_tasks/   # 44 coding-agent tasks and their Docker sandbox images
+├── eval/          # independent written heldouts: SE, Spring, Vue, Rust/embedded and ESP32/mesh
 ├── models/        # one profile per model: architecture, official repo, request and template settings
-├── manifest.json  # blocks and sampling shares per corpus file
+├── manifest.json  # blocks and sampling shares per corpus file (2,238 blocks)
 ├── OQH.md         # oQh v2 pipeline: setup, calibration, run, options, troubleshooting
 ├── PREP_PLAN.md   # design of the on-policy calibration data
 ├── SPEC.md        # agreed scope per file

@@ -7,8 +7,8 @@ Answer: The mitochondrion, through oxidative phosphorylation across its inner me
 
 ---
 
-Q: How many milliliters in 2.5 liters?
-Answer: 2500.
+Q: A recipe calls for 2.5 liters of stock, but the measuring jug is marked in milliliters. How many milliliters should be poured, and what conversion factor did you use?
+Answer: 2,500 mL. There are 1,000 mL in a liter, so 2.5 × 1,000 = 2,500.
 
 ---
 
@@ -54,8 +54,8 @@ The Convenio de 1904 settled the Acre dispute by compensated transfer rather tha
 
 ---
 
-Q: Which planet has the shortest day?
-Answer: Jupiter, at just under 10 hours per rotation.
+Q: A satellite ground station needs the planet with the shortest sidereal day for a timing example. Which planet is it, and roughly how long is one rotation?
+Answer: Jupiter, at about 9 h 56 min — just under 10 hours, compared with Earth's 23 h 56 min.
 
 ---
 
@@ -104,8 +104,8 @@ Answer: To absorb light energy, mainly blue and red, driving photosynthesis; gre
 
 ---
 
-Q: Convert 90 km/h to m/s.
-Answer: 25 m/s.
+Q: A conveyor specification gives a speed of 90 km/h, but the test rig logs speed in m/s. Convert 90 km/h to m/s and show how the units cancel.
+Answer: 25 m/s: 90 × 1,000 ÷ 3,600 = 25.
 
 ---
 
@@ -146,8 +146,8 @@ Answer: Mainly the Moon's gravity pulling ocean water into bulges on the near an
 
 ---
 
-Q: How many seconds in 3 hours 20 minutes?
-Answer: 12000.
+Q: A batch job runs for 3 hours 20 minutes, and the scheduler accepts only seconds. Convert the duration to seconds and show the arithmetic.
+Answer: 12,000 s: 3 × 3,600 + 20 × 60 = 10,800 + 1,200.
 
 ---
 
@@ -196,13 +196,13 @@ The Code of Hammurabi inscribed graded penalties that varied by social class, ma
 
 ---
 
-Q: What is absolute zero in Celsius?
-Answer: -273.15.
+Q: A cryogenics checklist gives absolute zero in kelvin, but the lab notebook uses Celsius. What is absolute zero in Celsius, and why is the value negative?
+Answer: −273.15 °C: 0 K is 273.15 degrees below the Celsius zero point.
 
 ---
 
-Q: Which gas makes up most of Earth's atmosphere?
-Answer: Nitrogen, about 78%.
+Q: A gas sensor calibration sheet lists the main component of dry air by volume. Which gas is it, and roughly what percentage does it make up?
+Answer: Nitrogen, about 78% by volume; oxygen is about 21%.
 
 ---
 
@@ -241,8 +241,8 @@ The Mali Empire's wealth rested on taxing trans-Saharan gold and salt flows at c
 
 ---
 
-Q: What is the SI unit of force?
-Answer: The newton: one kilogram-meter per second squared.
+Q: A physics worksheet asks for the SI unit of force and its definition in base units. What is it?
+Answer: The newton (N), one kilogram-metre per second squared (kg·m/s²).
 
 ---
 

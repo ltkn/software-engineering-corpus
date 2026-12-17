@@ -600,3 +600,21 @@ export function useInvalidateRefunds() {
 Why: the first hypothesis was inline key literals per component; it was killed by a cache dump showing two slots for the same tenant where an invalidation cleared only one. The factory makes identity structural and greppable; the signal plumbs cancellation so unmounts and refetches cannot write stale pages; select subscribes consumers to the flattened rows so unrelated cache updates keep referential stability. staleTime 30s bounds refetch chatter while gcTime 5min survives a background return; refetchOnWindowFocus stays off for this embedded surface where focus events are constant. A sanity check before shipping: dump the keys for two tenants and assert no key lacks the tenant segment.
 Pitfall: cacheTime (v4) instead of gcTime (v5), which type-checks nowhere and silently keeps the default; select returning a fresh object per call, re-rendering every consumer on each settle; a global staleTime Infinity that serves yesterday's refunds as today's.
 Verification: key-equality test (same inputs, identical keys); unmount-mid-fetch asserts abortion; fake-clock focus test asserts zero requests within staleTime; sign-in-as-B test asserts no A-scoped rows while the key dump contains no tenant-less entry. Failing evidence before the fix was two cache slots ["refunds", "acme-1"] and ["refunds", "acme-1", 25] holding divergent pages after one invalidation.
+
+---
+
+Goal: Update a TanStack Query cache after a mutation without refetching every page.
+Context: An invoice detail is updated and the list is paginated with infinite query cursors. The detail query and the visible page should update immediately; the aggregate total should be invalidated.
+Acceptance: query key factories, setQueryData for detail and visible page, invalidateQueries for the aggregate, optimistic rollback on error, cancelQueries before mutation, and a test that a failed mutation restores both caches.
+
+---
+
+Goal: Implement cursor pagination with useInfiniteQuery and keep duplicate pages out.
+Context: A users list is paginated by (created_at, id); a new user arrives while the client is fetching page 3, and the same user can appear in two pages.
+Acceptance: getNextPageParam from the last row, a stable cursor, deduplication by id at render or cache level, refetch behavior after mutation, staleTime for pages, and a test that a concurrent insert does not produce duplicate rows.
+
+---
+
+Goal: Handle a query error without retry storms in a TanStack Query v5 screen.
+Context: A 403 permission error and a 503 transient error look identical to a generic fetch failure. The current retry setting retries both three times and shows a spinner for 10 seconds.
+Acceptance: a typed error object with status, retry policy that retries only 5xx/network, retryDelay with backoff and jitter, when to surface a permission error immediately, and a test with fake timers that counts attempts.

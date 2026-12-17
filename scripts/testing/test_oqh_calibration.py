@@ -28,7 +28,7 @@ class FakeTokenizer:
 def docs(tmp: Path):
     p = tmp / "documents-profile.jsonl"
     rows = [
-        {"key": "a", "group": "corpus", "id": "a", "text": "alpha " * 100, "tokens": 100},
+        {"key": "a", "group": "corpus", "file": "01-instruction-following.txt", "id": "a", "text": "alpha " * 100, "tokens": 100},
         {"key": "b", "group": "agent", "task": "task-1", "text": "beta " * 200, "tokens": 200},
         {"key": "c", "group": "legal", "id": "c", "text": "gamma " * 100, "tokens": 100},
         {"key": "d", "group": "generic", "id": "d", "text": "delta " * 100, "tokens": 100},
@@ -43,7 +43,8 @@ def main() -> int:
     assert sum(counts.values()) == 10 and set(counts) <= {"corpus", "agent", "legal", "generic", "broad"}, counts
     assert counts["corpus"] >= counts.get("agent", 0) >= counts.get("broad", 0), counts
     assert sum(oc._counts(240, {"corpus": 47, "agent": 21, "legal": 15, "generic": 13, "broad": 4}).values()) == 240
-    print("ok   group counts sum to the requested windows")
+    assert oc._split_counts(3, ["a", "b"], {"a": 10, "b": 1}) == {"a": 2, "b": 1}
+    print("ok   group and file/task counts sum to the requested windows")
 
     with tempfile.TemporaryDirectory() as td:
         tmp = Path(td)
@@ -60,11 +61,12 @@ def main() -> int:
         assert {d["group"] for d in loaded} == {"corpus", "agent", "legal", "generic", "broad"}
         tok = FakeTokenizer()
         counts = {"corpus": 2, "agent": 1, "legal": 1, "generic": 1, "broad": 1}
-        wins, sampled = oc._sample_windows(loaded, counts, 32, random.Random(0), tok, long_window=False)
+        wins, sampled, strata = oc._sample_windows(loaded, counts, 32, random.Random(0), tok, long_window=False)
         assert len(wins) == 6 and all(len(w["tokens"]) == 32 for w in wins), wins
         assert sampled == counts, sampled
-        long_wins, _ = oc._sample_windows(loaded, {"corpus": 1, "agent": 1}, 64,
-                                          random.Random(0), tok, long_window=True)
+        assert strata and strata["task-1"] == 1 and strata["01-instruction-following"] == 2, strata
+        long_wins, _, _ = oc._sample_windows(loaded, {"corpus": 1, "agent": 1}, 64,
+                                             random.Random(0), tok, long_window=True)
         assert len(long_wins) == 2 and all(len(w["tokens"]) == 64 for w in long_wins)
         print("ok   short and long windows are rectangular and deterministic")
 

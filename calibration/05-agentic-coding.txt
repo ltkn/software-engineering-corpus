@@ -630,3 +630,39 @@ Plan: 1. Create least-privilege role (SELECT on the 6 tables). 2. Switch the job
 Decisions: Security improvement shipped as a behavior-preserving change: the queries are identical, only the role changes, so the blast radius of the change itself is near zero. Rollback is the old connection string, one variable.
 Verification: Staging runs byte-identical output; permission probe (INSERT attempt) denied; audit finding closed with evidence.
 Outcome: Least privilege without behavior change; the pattern recorded for the next shared-credential cleanup.
+
+---
+
+Goal: Find why the new pagination endpoint returns duplicate rows under concurrent inserts.
+Context: Spring Boot 4.1, Postgres 18, a users table with 2.3M rows, and a test that inserts a user while the second page is loading. The client shows the same email on pages 2 and 3. The failing test output is: expected 120 unique ids, got 118; duplicate k.chen@example.test.
+Investigation: Reproduce with the cursor captured from page 2, trace the query, and compare the ordering columns with the cursor predicate. The current order is created_at desc only; created_at is not unique.
+Decisions: Add id as a tiebreaker and make the cursor carry both values; keep the old offset endpoint during migration.
+Verification: Run the concurrent-insert test against the keyset query, check the EXPLAIN plan, and assert the concatenation of pages equals the full ordered set.
+Outcome: Two duplicate rows become impossible; the contract documents the cursor as opaque and versioned.
+
+---
+
+Goal: Fix a Rust ESP32-C6 firmware that panics at boot before the first log line.
+Context: esp-hal 1.x, no_std, probe-rs flash succeeds. The RTT console shows a reset loop, no defmt output. The panic handler is linked from panic-probe; the binary size is 412 KB; the linker script is the default for the chip. I changed the clock configuration just before the regression.
+Investigation: Read the boot path from the reset handler to the clock initialization, compare the clock config with the working commit, and check whether the panic handler itself depends on a clock that is not running. The regression commit changed the CPU clock source before the watchdog setup.
+Decisions: Initialize the watchdog and the logger before switching the clock, or keep the default clock until the logger is ready; do not add a busy-wait delay as a fix.
+Verification: Flash the minimal blink plus defmt image, confirm the first RTT line, then run the sensor task and a power-cycle test.
+Outcome: One line of RTT output appears before any clock-dependent driver; the sensor test passes after 20 cold boots.
+
+---
+
+Goal: Stabilize a Vue 3 screen that shows the wrong tenant after switching accounts.
+Context: Vue 3 with Pinia and TanStack Query v5. The tenant id is in the auth store; the users query key is ["users", { cursor, limit }] and does not include the tenant. On logout and login as another tenant, the table briefly shows the previous tenant's rows and sometimes keeps them until a manual refresh.
+Investigation: Inspect the query cache after login, compare the keys, and search for all invalidations on logout. The auth store clears the user but never calls queryClient.clear() or removes the tenant-scoped keys.
+Decisions: Put tenantId in every tenant-scoped query key; cancel in-flight queries and remove tenant-scoped caches on logout; do not use a staleTime workaround.
+Verification: A test with two tenants, a delayed first response and a fast second response asserts that no row from tenant A is rendered for tenant B.
+Outcome: The tenant is part of the cache address; switching accounts never shows old rows.
+
+---
+
+Goal: Find why an OTA update on an ESP32-C6 sensor node boots the old image after a successful upload.
+Context: ESP-IDF OTA, two app slots, otadata partition, and a device that sleeps after 20 seconds. The upload completes and the log says the new image is pending verification. On the next wake the node runs the old firmware. A power loss happened during the previous update attempt.
+Investigation: Read the partition table, the otadata state and the esp_ota_* calls. The firmware calls esp_ota_mark_app_valid without first checking the sensor and the radio; the bootloader rolls back because the pending image was never confirmed before the watchdog reset.
+Decisions: Run the self-test before confirmation, keep the previous slot untouched, and make the update resumable from an offset in NVS.
+Verification: Power-cycle during write, boot the new image with a failing sensor, and confirm the rollback; then confirm a good image and check the next boot stays on the new slot.
+Outcome: The update either reaches a confirmed image or rolls back to the previous one; no device is left unbootable.

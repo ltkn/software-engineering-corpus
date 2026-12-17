@@ -1,6 +1,3 @@
-# 30-experimentation-and-flagging.txt
-# shape: mirror of 18-testing strategy (What to test → minimal example → why this level → anti-pattern → verification)
-
 What to test: A dark rollout of a retrieval assistant over the synthetic bloomberg feed.
 Minimal example: session-replication snapshots; the control group sees the historical path, the treatment group sees the assistant, and tracing stays at parity across both sides.
 Why this level: causal contrast requires group isolation that the rest of the pipeline does not offer; the histogram discipline of 20 applies to both sides.

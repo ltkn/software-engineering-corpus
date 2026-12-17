@@ -54,9 +54,9 @@ oQh v2 does **not** consume the old oQ-T bundle. It has three calibration inputs
 | oQh trellis/refine | `oqh-calib-<profile>.json`, 240 × 512 tokens by default | input Grams / block LDLQ rounding of the trellis codes |
 | Long-window arm (optional) | `oqh-calib-long-<profile>.json`, 30 × 4096 tokens by default | long-context agent sessions; use with `OQH_USE_LONG=1` for a separate build arm |
 
-The exporter `scripts/oqh_calibration.py` reads the rendered `documents-<profile>.jsonl` sidecar and samples windows by group from those documents. It is 100% the run's own answers and agent sessions, with a fixed seed. Heldout units in the sidecar are a hard error. It writes token IDs, not raw text, so the oQh loader cannot shift a window by re-tokenizing.
+The exporter `scripts/oqh_calibration.py` reads the rendered `documents-<profile>.jsonl` sidecar and samples windows by group, then **by stratum**: corpus and legal by file (using `manifest.json` shares), agent by task. Every stratum gets at least one window when the budget allows; the rest follow the shares. Use `--no-stratify` for the old flat group draw. It is 100% the run's own answers and agent sessions, with a fixed seed. Heldout units in the sidecar are a hard error. It writes token IDs, not raw text, so the oQh loader cannot shift a window by re-tokenizing.
 
-The default group mix is `OQH_MIX=corpus=47,agent=21,legal=15,generic=13,broad=4`; the exporter allocates windows by those shares over the groups present. `passage` is folded into `corpus`. Short windows may cross short answer boundaries; long windows stay inside whole agent sessions/documents.
+The default group mix is `OQH_MIX=corpus=47,agent=21,legal=15,generic=13,broad=4`; the exporter allocates windows by those shares over the groups present, then stratifies corpus/legal files and agent tasks. `passage` is folded into `corpus`. Short windows may cross short answer boundaries; long windows stay inside whole agent sessions/documents.
 
 The oQe imatrix pass still runs inside oQh because `hadamard=True` forces `enhanced=True`, but the trellis codes themselves are built by the oQh refine walk, not by the imatrix. There is no M3/KL scorer; heldout PPL (`ppl_heldout.py`) and agent solve rate are the quality measures.
 
@@ -111,7 +111,7 @@ If the run stops, run the same command again. Answers, agent sessions and finish
 
 ## Score and compare
 
-The score stage writes `~/oqup/ppl-<quant>.json` with pooled perplexity and per-file perplexity for `eval/heldout-written-se.txt` and the run's `heldout/heldout-<group>.txt`. `results.py` uses heldout PPL and agent eval; lower PPL is better. Compare the written-SE PPL freely across runs; compare each run's own heldout conversations only within that run. For agent eval, uses the same tasks/samples/efforts as the generator and compares task by task; differences under ~10 points are noise on 56 sessions.
+The score stage writes `~/oqup/ppl-<quant>.json` with pooled perplexity and per-file perplexity for every `eval/heldout-written-*.txt` (SE, Spring, Vue, Rust/embedded, ESP32/mesh) and the run's `heldout/heldout-<group>.txt`. `results.py` uses heldout PPL and agent eval; lower PPL is better. Compare the written-SE PPL freely across runs; compare each run's own heldout conversations only within that run. For agent eval, uses the same tasks/samples/efforts as the generator and compares task by task; differences under ~10 points are noise on 56 sessions.
 
 ## Where things go
 
