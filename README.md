@@ -8,7 +8,7 @@ The pipeline is oQh v2 only. oQ-T and the M3 scorer were removed; the old branch
 
 ## Corpus
 
-50 UTF-8 `.txt` files: the core stack and reasoning/security files 01–31, the task-first domains 32–48 and 50, and French law 49. The default generation mix is `corpus=47,agent=21,legal=15,generic=13,broad=4`; agent sessions are included in the calibration bundle and long documents. All files are filled; see `SPEC.md` for per-file scope and actuals.
+50 UTF-8 `.txt` files: the core stack and reasoning/security files 01–31, the task-first domains 32–48 and 50, and French law 49. The default generation mix is `corpus=38,agent=21,legal=13,generic=11,broad=3,tools=4,chat=4,reasoning=4,general=2`; agent sessions are included in the calibration bundle and long documents. All files are filled; see `SPEC.md` for per-file scope and actuals.
 
 ```text
 calibration/
@@ -65,7 +65,7 @@ Weights (default): ~65–70% stack, ~20% thinking (01–05), ~10% finance+anchor
 ```text
 .
 ├── calibration/   # corpus prompts (the model answers them)
-├── seeds/         # generic.txt, broad.txt, legal.txt: seed lists the model writes prompts from
+├── seeds/         # generic.txt, broad.txt, legal.txt, tools.txt, chat.txt, reasoning.txt, general.txt: seed lists the model writes prompts from
 ├── legal/         # French law: analysis prompts, fictional cases, LibreJustice searches
 ├── agent_tasks/   # 51 coding-agent tasks and their Docker sandbox images
 ├── eval/          # independent written heldouts: SE, Spring, Vue, Rust/embedded, ESP32/mesh, transit, reasoning

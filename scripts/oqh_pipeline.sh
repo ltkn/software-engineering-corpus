@@ -13,7 +13,8 @@
 #   preflight  checks: oMLX branch, source model, the model that writes answers, disk, RAM
 #   extract    corpus blocks -> prompts                       (offline, seconds)
 #   derive     model writes the questions for knowledge cards (oMLX server)
-#   seed       model writes generic, broad and legal prompts from seeds/*.txt (oMLX server)
+#   seed       model writes prompts from seeds/*.txt (generic, broad, legal, tools, chat,
+#              reasoning, general) (oMLX server)
 #   legal      French court decisions -> analysis requests: real ones from local exports
 #              (scripts/export_decisions.py, scripts/fetch_decisions.py), fictional ones
 #              the model writes from legal/cases.txt (oMLX server)
@@ -62,13 +63,12 @@
 #   CONCURRENCY=1          parallel requests to the server (1: one request at a
 #                          time, least memory; try 2 if the Mac has headroom)
 #   AGENT_CONCURRENCY      parallel agent sessions (default: CONCURRENCY)
-#   OQH_PROFILE=profile    'profile' = corpus + legal + generic + broad prompts; 'generic' = no
-#                          corpus (the comparison arm). Answers are cached in
-#                          ~/oqup/prep-cache, so a second run with the other profile
-#                          only generates what is missing.
-#   OQH_MIX=corpus=47,agent=21,legal=15,generic=13,broad=4   token shares: corpus, legal,
-#                          generic and broad answers split the budget; agent is the share of
-#                          agent sessions in the calibration bundle (repeated or subsampled)
+#   OQH_PROFILE=profile    'profile' = all groups; 'generic' = no corpus/legal prompts (the
+#                          comparison arm). Answers are cached in ~/oqup/prep-cache, so a
+#                          second run with the other profile only generates what is missing.
+#   OQH_MIX=corpus=38,agent=21,legal=13,generic=11,broad=3,tools=4,chat=4,reasoning=4,general=2
+#                          token shares: corpus, legal and the seed groups split the budget;
+#                          agent is the share of agent sessions in the calibration bundle
 #   OQH_LEGAL_DIR=~/oqup/legal  local decision exports for the legal group (never in git)
 #   PROMPTS_PER_SEED=8     prompts the model writes per seed
 #   OQH_AGENT=1            agent sessions (needs Docker; skipped for OQH_PROFILE=generic)
@@ -173,7 +173,7 @@ OQH_HOLDOUT_SHARE="${OQH_HOLDOUT_SHARE:-0.05}"
 AGENT_TASKS="${OQH_AGENT_TASKS:-}"
 AGENT_SANDBOX="${OQH_AGENT_SANDBOX:-docker}"
 OQH_PROFILE="${OQH_PROFILE:-profile}"
-OQH_MIX="${OQH_MIX:-corpus=47,agent=21,legal=15,generic=13,broad=4}"
+OQH_MIX="${OQH_MIX:-corpus=38,agent=21,legal=13,generic=11,broad=3,tools=4,chat=4,reasoning=4,general=2}"
 OQH_LEGAL_DIR="${OQH_LEGAL_DIR:-$OQUP/legal}"
 PROMPTS_PER_SEED="${PROMPTS_PER_SEED:-8}"
 OQH_SAMPLES="${OQH_SAMPLES:-240}"
@@ -192,18 +192,19 @@ OQH_PRESERVE_NGRAM_TABLE="$PRESERVE_NGRAM_TABLE"
 OQH_IMATRIX_SAMPLES="${OQH_IMATRIX_SAMPLES:-128}"
 OQH_IMATRIX_SEQLEN="${OQH_IMATRIX_SEQLEN:-512}"
 case "$OQH_PROFILE" in profile|generic) ;; *) echo "OQH_PROFILE must be profile or generic" >&2; exit 2 ;; esac
-# Seed prompts are needed only when the mix gives weight to generic, broad or legal
-# prompts (OQH_MIX=corpus=100 means corpus prompts only, and no seed stage); the legal
-# stage only when it gives weight to legal prompts.
+# Seed prompts are needed only when the mix gives weight to a seed-feed group (generic,
+# broad, legal, tools, chat, reasoning, general); the legal stage only when it gives
+# weight to legal prompts.
 mix_needs() { # <groups...>: 1 when the mix gives weight to one of them in this profile
     python3 -c '
 import sys
 w = {k.strip(): float(v) for k, _, v in (p.partition("=") for p in sys.argv[1].split(",")) if v}
-groups = ("generic", "broad") if sys.argv[2] == "generic" else ("corpus", "legal", "generic", "broad")
+seed_groups = ("generic", "broad", "tools", "chat", "reasoning", "general")
+groups = seed_groups if sys.argv[2] == "generic" else ("corpus", "legal", *seed_groups)
 print(1 if any(w.get(g, 0) > 0 for g in sys.argv[3:] if g in groups) else 0)
 ' "$OQH_MIX" "$OQH_PROFILE" "$@"
 }
-NEED_SEEDS="$(mix_needs generic broad legal)"
+NEED_SEEDS="$(mix_needs generic broad legal tools chat reasoning general)"
 NEED_LEGAL="$(mix_needs legal)"
 export OMLX_OQH_REPO VENV_PY OQUP MODELS_OUT
 

@@ -43,6 +43,10 @@ def main() -> int:
     assert sum(counts.values()) == 10 and set(counts) <= {"corpus", "agent", "legal", "generic", "broad"}, counts
     assert counts["corpus"] >= counts.get("agent", 0) >= counts.get("broad", 0), counts
     assert sum(oc._counts(240, {"corpus": 47, "agent": 21, "legal": 15, "generic": 13, "broad": 4}).values()) == 240
+    mix = oc._parse_mix(oc.DEFAULT_MIX)
+    assert set(mix) == set(oc.MIX_GROUPS), mix
+    assert abs(sum(mix.values()) - 100.0) < 1e-9, mix
+    assert oc._counts(240, mix) and sum(oc._counts(240, mix).values()) == 240
     assert oc._split_counts(3, ["a", "b"], {"a": 10, "b": 1}) == {"a": 2, "b": 1}
     print("ok   group and file/task counts sum to the requested windows")
 

@@ -1,5 +1,6 @@
 # Broad seed list: non-coding tasks so rarely used experts still see data.
-# One seed per line: "id: description", optional tags [tools], [schema], [chat], [reasoning] or [lang=xx].
+# One seed per line: "id: description", optional tags [lang=xx] (chat, reasoning and tools seeds
+# have their own files: seeds/chat.txt, seeds/reasoning.txt, seeds/tools.txt).
 math-word: math word problems needing several steps of reasoning
 math-proof: short proofs and explanations of mathematical ideas
 logic-puzzles: logic puzzles, riddles and constraint problems
@@ -22,9 +23,6 @@ extraction-json: extracting structured JSON from messy text
 classification: classifying or tagging items with stated categories
 table-reasoning: answering questions about a pasted table of numbers
 philosophy-ethics: philosophy and ethics questions with several viewpoints
-tools-weather-calendar: assistant tasks that need calling tools such as weather, calendar or email [tools]
-tools-data-api: tasks that need calling a search, database or HTTP API tool and then answering [tools]
-tools-multi-step: tasks needing two or more tool calls in sequence with arguments from the request [tools]
 lang-fr: everyday and technical questions written in French [lang=fr]
 lang-de: everyday and technical questions written in German [lang=de]
 lang-es: everyday and technical questions written in Spanish [lang=es]
@@ -32,13 +30,3 @@ lang-zh: everyday and technical questions written in Chinese [lang=zh]
 lang-ja: everyday and technical questions written in Japanese [lang=ja]
 lang-ar: everyday questions written in Arabic [lang=ar]
 lang-pt-it: everyday questions written in Portuguese or Italian [lang=pt]
-chat-proposal: a 1,200-to-2,000-word proposal for a client or board that answers a pasted brief, with risks, timeline and cost [chat]
-chat-article: an article or explainer for a technical or general audience, built from pasted notes and sources [chat]
-chat-email-thread: a professional email reply inside a long pasted thread that resolves a conflict or negotiates a deadline [chat]
-chat-edit-rewrite: editing a 1,500-word pasted draft for structure, tone and concision without changing its facts [chat]
-chat-compare-options: a 1,200-word comparison of three pasted options or vendors against stated needs, with a recommendation [chat]
-reasoning-multistep-math: a multi-step word problem that combines rates, percentages and unit changes, with all numbers stated [reasoning]
-reasoning-logic-constraint: a logic or constraint problem with several clues that must all be satisfied, asking for the steps and the unique solution [reasoning]
-reasoning-schedule-plan: a scheduling or planning problem with dependencies, deadlines and limited capacity, asking for the order and the proof [reasoning]
-reasoning-estimate-data: an estimate from a pasted table of numbers with stated assumptions and an arithmetic check [reasoning]
-reasoning-algebra-geometry: a geometry or algebra problem with a diagram described in words, asking for a derivation and a numeric check [reasoning]

@@ -1,0 +1,8 @@
+# Multi-step reasoning seed list (group "reasoning"): math, logic, scheduling, estimates.
+# One seed per line: "id: description", optional tag [reasoning].
+# The model writes several realistic prompts per seed; answers are generated at max effort.
+reasoning-multistep-math: a multi-step word problem that combines rates, percentages and unit changes, with all numbers stated [reasoning]
+reasoning-logic-constraint: a logic or constraint problem with several clues that must all be satisfied, asking for the steps and the unique solution [reasoning]
+reasoning-schedule-plan: a scheduling or planning problem with dependencies, deadlines and limited capacity, asking for the order and the proof [reasoning]
+reasoning-estimate-data: an estimate from a pasted table of numbers with stated assumptions and an arithmetic check [reasoning]
+reasoning-algebra-geometry: a geometry or algebra problem with a diagram described in words, asking for a derivation and a numeric check [reasoning]

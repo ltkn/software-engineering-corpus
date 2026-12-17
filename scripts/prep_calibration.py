@@ -12,13 +12,13 @@ Implements step 1 of PREP_PLAN.md (§2, §4 stages 1-3):
   derive    For knowledge-card blocks (no question in them), ask the served
             model, thinking off, to write the request a developer would send.
             Each answer passes a leakage check; rejected drafts are retried.
-  seed      Have the served model write prompts from seeds/generic.txt (software
-            outside the corpus) and seeds/broad.txt (non-coding, multilingual,
-            tool calling, structured outputs); the corpus-free material
-            (PREP_PLAN.md §2 D, F). A [tools] seed adds OpenAI function
-            definitions, a [schema] seed a response_format JSON Schema, a
-            [chat] seed long-form writing and a [reasoning] seed a multi-step
-            problem (broad group).
+  seed      Have the served model write prompts from seeds/*.txt: generic
+            (software outside the corpus), broad (non-coding, multilingual),
+            legal (French law), tools, chat, reasoning and general; the
+            corpus-free material (PREP_PLAN.md §2 D, F). A [tools] seed adds
+            OpenAI function definitions, a [schema] seed a response_format
+            JSON Schema, a [chat] seed long-form writing and a [reasoning]
+            seed a multi-step problem.
   legal     French court decisions as analysis requests, sent the way the
             analysis app sends them (legal/prompts/): real succession decisions
             (scripts/export_decisions.py), real decisions in other areas
@@ -682,7 +682,7 @@ def do_derive(out: Path, args, only: set[str] | None) -> int:
 # ---------------------------------------------------------------------------
 
 SEED_VERSION = "seed-v3"
-SEED_GROUPS = ("generic", "broad", "legal")
+SEED_GROUPS = ("generic", "broad", "legal", "tools", "chat", "reasoning", "general")
 SEEDS_DIR = REPO / "seeds"
 
 SEED_SYSTEM = (
@@ -1090,8 +1090,8 @@ GENERATE_VERSION = "generate-v3"
 EFFORT_LEVELS = ("max", "medium", "low")
 PROFILES = {
     # profile name -> prompt groups it draws from
-    "profile": ("corpus", "legal", "generic", "broad"),
-    "generic": ("generic", "broad"),
+    "profile": ("corpus", "legal", "generic", "broad", "tools", "chat", "reasoning", "general"),
+    "generic": ("generic", "broad", "tools", "chat", "reasoning", "general"),
 }
 
 
@@ -1119,8 +1119,9 @@ def parse_effort_mix(text: str) -> list[tuple[str, float]]:
     return out
 
 
-MIX_GROUPS = ("corpus", "agent", "legal", "generic", "broad")
-DEFAULT_MIX = "corpus=47,agent=21,legal=15,generic=13,broad=4"
+MIX_GROUPS = ("corpus", "agent", "legal", "generic", "broad", "tools", "chat", "reasoning",
+              "general")
+DEFAULT_MIX = "corpus=38,agent=21,legal=13,generic=11,broad=3,tools=4,chat=4,reasoning=4,general=2"
 # Within the legal group: share of its budget spent analysing decisions (the analysis app's own
 # task), and the real decisions' part of that; the rest goes to the legal seeds and 49-droit-francais.
 LEGAL_ANALYSIS_SHARE = 0.5
@@ -2160,7 +2161,7 @@ def do_render(out: Path, args) -> int:
     for old in hdir.glob("heldout-*.txt"):
         old.unlink()
     heldout = {}
-    for g in ("corpus", "legal", "generic", "broad", "agent"):
+    for g in (*PROFILES[args.profile], "agent"):
         rows = sorted(held.get(g, []), key=lambda r: r["key"])
         if not rows:
             continue
@@ -2306,10 +2307,11 @@ def main(argv=None) -> int:
     g.add_argument("--pilot", type=int, default=20, help="answers before the time estimate")
     g.add_argument("--log-every", type=int, default=25)
     g.add_argument("--profile", choices=sorted(PROFILES), default="profile",
-                   help="generate/render: 'profile' = corpus + generic + broad, 'generic' = no corpus")
+                   help="generate/render: 'profile' = all groups, 'generic' = no corpus/legal")
     g.add_argument("--mix", default=DEFAULT_MIX,
-                   help="token shares: corpus, generic and broad split the generation budget; agent is the "
-                        "share of agent sessions in the rendered bundle (restricted to the profile's groups)")
+                   help="token shares: corpus, legal and the seed groups split the generation "
+                        "budget; agent is the share of agent sessions in the rendered bundle "
+                        "(restricted to the profile's groups)")
     g.add_argument("--prompts-per-seed", type=int, default=8, help="seed: prompts written per seed")
     g.add_argument("--cache-root", help="share request caches across runs (default: the run folder)")
     lg = ap.add_argument_group("legal")

@@ -1,0 +1,8 @@
+# General short-prose seed list (group "general"): everyday questions outside the stack.
+# One seed per line: "id: description".
+# The model writes several realistic prompts per seed (prep stage "seed").
+general-knowledge: short general-knowledge questions across science, history and geography
+everyday-explain: explaining an everyday thing or process in plain language
+general-advice: practical everyday advice: planning, home, travel, food
+common-misconceptions: questions that test a common misconception and explain why it is wrong
+short-message: short personal or administrative messages and replies

@@ -1,0 +1,8 @@
+# Long-form chat seed list (group "chat"): writing, editing, proposals, articles, emails.
+# One seed per line: "id: description", optional tag [chat].
+# The model writes several realistic prompts per seed; answers are generated at medium effort.
+chat-proposal: a 1,200-to-2,000-word proposal for a client or board that answers a pasted brief, with risks, timeline and cost [chat]
+chat-article: an article or explainer for a technical or general audience, built from pasted notes and sources [chat]
+chat-email-thread: a professional email reply inside a long pasted thread that resolves a conflict or negotiates a deadline [chat]
+chat-edit-rewrite: editing a 1,500-word pasted draft for structure, tone and concision without changing its facts [chat]
+chat-compare-options: a 1,200-word comparison of three pasted options or vendors against stated needs, with a recommendation [chat]

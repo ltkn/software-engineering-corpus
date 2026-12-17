@@ -15,7 +15,7 @@ Run with the oMLX venv Python (needs transformers for the source tokenizer):
 
   python scripts/oqh_calibration.py --prep ~/oqup/runs/v2/prep \
       --profile profile --source <bf16 model dir> \
-      --mix corpus=47,agent=21,legal=15,generic=13,broad=4
+      --mix corpus=38,agent=21,legal=13,generic=11,broad=3,tools=4,chat=4,reasoning=4,general=2
 
 The mix is normalized over the groups present in the documents. A heldout unit
 in the sidecar is a hard error. Windows are sampled deterministically from the
@@ -31,8 +31,9 @@ import random
 import sys
 from pathlib import Path
 
-DEFAULT_MIX = "corpus=47,agent=21,legal=15,generic=13,broad=4"
-MIX_GROUPS = ("corpus", "agent", "legal", "generic", "broad")
+DEFAULT_MIX = "corpus=38,agent=21,legal=13,generic=11,broad=3,tools=4,chat=4,reasoning=4,general=2"
+MIX_GROUPS = ("corpus", "agent", "legal", "generic", "broad", "tools", "chat", "reasoning",
+              "general")
 ALIASES = {"passage": "corpus"}
 
 

@@ -20,24 +20,35 @@ import prep_calibration as prep  # noqa: E402
 
 def main() -> int:
     # Seeds: [tools], [schema] and [lang] tags load of every list, apart from the text.
+    # Every seed group loads its own file; [tools], [schema], [chat], [reasoning] are parsed.
     all_seeds = {g: prep.load_seeds(g) for g in prep.SEED_GROUPS}
+    tools = all_seeds["tools"]
     generic = all_seeds["generic"]
-    broad = all_seeds["broad"]
-    assert any(s["tools"] for s in generic) and any(s["schema"] for s in generic)
-    assert any(s["tools"] and s["schema"] for s in generic), "a combined tools + schema seed"
+    assert any(s["tools"] for s in tools) and any(s["schema"] for s in tools)
+    assert any(s["tools"] and s["schema"] for s in tools), "a combined tools + schema seed"
+    assert not any(s["tools"] or s["schema"] for s in generic), "tool seeds live in tools.txt"
     assert any(s["schema"] and s["lang"] == "fr" for s in all_seeds["legal"])
     assert any(s["tools"] and s["lang"] == "fr" for s in all_seeds["legal"])
-    assert any(s["chat"] for s in broad) and any(s["reasoning"] for s in broad)
-    assert not any(s["chat"] and s["tools"] for s in broad)
+    assert any(s["chat"] for s in all_seeds["chat"])
+    assert any(s["reasoning"] for s in all_seeds["reasoning"])
+    assert all_seeds["general"] and not any(
+        s["tools"] or s["chat"] or s["reasoning"] for s in all_seeds["general"])
     assert prep.seed_effort({"reasoning": True}) == "max"
     assert prep.seed_effort({"chat": True}) == "medium"
     assert prep.seed_effort({"tools": True}) is None
+    # The profile mix has a weight for every group it draws from.
+    mix = prep.parse_mix(prep.DEFAULT_MIX, "profile")
+    assert set(mix) == set(prep.PROFILES["profile"]), mix
+    assert all(g in mix for g in ("tools", "chat", "reasoning", "general"))
+    assert abs(sum(mix.values()) - 1.0) < 1e-9, mix
+    assert set(prep.parse_mix(prep.DEFAULT_MIX, "generic")) == set(prep.PROFILES["generic"])
+    assert abs(prep.agent_share(prep.DEFAULT_MIX, "profile") - 0.21) < 1e-9
     ids = [s["id"] for g in all_seeds.values() for s in g]
     assert len(ids) == len(set(ids)), "seed ids repeat"
     for g, seeds in all_seeds.items():
         for s in seeds:
             assert s["desc"] and "[" not in s["desc"], s
-    print("ok   [tools], [schema], [chat], [reasoning] and [lang] seeds load")
+    print("ok   [tools], [schema], [chat], [reasoning] and [lang] seeds load; mix has all groups")
 
     # response_format: normalized to the OpenAI structured outputs shape.
     rf = prep._normalize_response_format({"type": "json_schema", "json_schema": {
