@@ -1,0 +1,7 @@
+{
+ "id": "py-merge-conflict",
+ "domain": "git",
+ "image": "oqh-agent-python",
+ "prompt": "A merge left conflict markers in src/merge.py. Resolve the conflict so the public API and the expected merge behaviour are kept, without rewriting unrelated code. Run `python -m pytest -q` to verify.",
+ "check": "python -m pytest -q"
+}

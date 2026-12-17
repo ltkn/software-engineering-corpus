@@ -1,0 +1,9 @@
+{
+ "id": "py-large-repo-debug",
+ "domain": "python",
+ "image": "oqh-agent-python",
+ "prompt": "Our checkout service in this repository quotes some orders with the wrong total. The visible pytest suite has the failing example. Read the pricing, discount and tax code, find the fault, and fix it without changing the public API. Run `python -m pytest -q` to verify.",
+ "check": "python -m pytest -q",
+ "max_steps": 60,
+ "max_context_chars": 600000
+}

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """export_decisions.py — copy real French court decisions to a local file for the legal slice.
 
-The legal slice (prep stage `legal`, OQT.md) asks the model to analyse real decisions with the
+The legal slice (prep stage `legal`, OQH.md) asks the model to analyse real decisions with the
 succession prompt in legal/prompts/, exactly as the analysis app that the quant serves does.
 The decisions are court texts with the names of lawyers, judges and clerks in them: they are
 anonymised before they are written (scripts/legal_anon.py: invented names, the same within a

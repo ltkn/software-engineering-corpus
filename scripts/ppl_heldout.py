@@ -12,7 +12,7 @@ co-reside:
 
     ~/dev/omlx/.venv-3.12/bin/python scripts/ppl_heldout.py \
         --model ~/models-out/Qwen3.8-Flash-Next-oQ4t-v1 \
-        --files eval/heldout-written-se.txt ~/oqup/runs/v1/heldout/heldout-oqt-*.txt \
+        --files eval/heldout-written-se.txt ~/oqup/runs/v1/heldout/heldout-*.txt \
         --chunk 2048
 
 Teacher anchors (source-model reference; run once, reuse for every quant):
@@ -33,7 +33,7 @@ models never have to co-reside in RAM (they cannot on a 128 GB host). The
 student run reports teacher NLL/token, the NLL delta against it, and top-1
 agreement with the teacher's argmax — the absolute preservation measure.
 Anchors are keyed by file sha256 and chunk width; either changing means
-rebuild the anchors. (For oQ-T builds, scripts/score_vs_bf16.py's M3 score
+rebuild the anchors. (No M3/KL scorer is part of the oQh pipeline; heldout PPL is the quality score.
 is the fuller comparison with the source: KL, top-1 and routing.)
 
 Add ``--json out.json`` to write machine-readable results.
@@ -42,9 +42,9 @@ The script needs the quant host's `~/dev/omlx` venv python (it imports
 `omlx` and `mlx_vlm`, both pinned there). Only PPL deltas between runs
 matter: same chunking for both models, and the first pair should use the
 same files. Per-chunk NLL lines let you spot WHICH heldout region diverges,
-not just the average. The oQ-T pipeline scores `eval/heldout-written-se.txt` (written
+not just the average. The oQh pipeline scores `eval/heldout-written-se.txt` (written
 software-engineering text) and the model's own held-out conversations
-(`<run>/heldout/heldout-oqt-<group>.txt`: corpus, generic, broad, agent).
+(`<run>/heldout/heldout-<group>.txt`: corpus, generic, broad, agent).
 """
 
 import argparse
@@ -100,6 +100,12 @@ def load_omlx_quant(model_path: str):
             f"this loader; config says {config.get('model_type')!r}"
         )
     maybe_apply_pre_load_patches(str(path), model_settings=settings, for_vlm=True)
+    try:
+        from omlx.oqh import loading as oqh_loading
+        oqh_loading.install_load_hook()
+    except Exception:
+        # oQe-only checkouts have no oQh loader; plain affine quants still load.
+        pass
 
     import mlx_vlm
     from mlx_vlm.utils import load as vlm_load

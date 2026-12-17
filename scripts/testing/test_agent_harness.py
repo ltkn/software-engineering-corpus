@@ -138,7 +138,7 @@ def hidden_tests(tmp: Path):
 
 
 def main():
-    tmp = Path(tempfile.mkdtemp(dir=Path.home(), prefix=".oqt-agent-test."))  # colima mounts $HOME
+    tmp = Path(tempfile.mkdtemp(dir=Path.home(), prefix=".oqh-agent-test."))  # colima mounts $HOME
     try:
         invalid_tool_calls(tmp)
         hidden_tests(tmp)
@@ -147,7 +147,7 @@ def main():
             if subprocess.run(["docker", "image", "inspect", "alpine:latest"], capture_output=True).returncode != 0:
                 subprocess.run(["docker", "pull", "-q", "alpine:latest"], check=True)
             run("docker", "alpine:latest", tmp)
-            left = subprocess.run(["docker", "ps", "-aq", "--filter", "name=oqt-agent-"],
+            left = subprocess.run(["docker", "ps", "-aq", "--filter", "name=oqh-agent-"],
                                   capture_output=True, text=True).stdout.strip()
             assert not left, f"containers left behind: {left}"
             print("ok   no sandbox containers left behind")

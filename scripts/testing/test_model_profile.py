@@ -39,7 +39,7 @@ def quant(d: Path, bits=5) -> Path:
 
 
 def main():
-    tmp = Path(tempfile.mkdtemp(prefix="oqt-profile-test."))
+    tmp = Path(tempfile.mkdtemp(prefix="oqh-profile-test."))
     try:
         prof = mp.load()                                     # the only profile
         assert prof["id"] == "qwen3.8-flash-next" and prof["architecture"] == ARCH, prof
@@ -81,7 +81,7 @@ def main():
         time.sleep(0.01)
         o5 = quant(out / "Qwen3.8-Flash-Next-oQ5e-gen", 5)
         u6 = quant(out / "Qwen3.8-Flash-Next-uncensored-oQ6e", 6)
-        quant(out / "Qwen3.8-Flash-Next-oQ4t-v1", 4)              # an oQ-T output: never a generator
+        quant(out / "Qwen3.8-Flash-Next-oQ4h-v1", 4)              # an oQh output: never a generator
         quant(out / "Qwen3.8-Flash-Next-oQ5e-v1-cmp", 5)          # a comparison build: never
         assert mp.find_generator(prof, None, [out])[0] == o5        # oQ5 before oQ6
         assert mp.find_generator(prof, "uncensored", [out])[0] == u6
@@ -91,7 +91,7 @@ def main():
         (served / "unc").symlink_to(u6)
         assert mp.find_generator(prof, None, [out], list(served.iterdir()))[0] == (out / "Qwen3.8-Flash-Next-oQ6e-coder").resolve()
         assert mp.find_generator(prof, "uncensored", [out], list(served.iterdir()))[0] == u6.resolve()
-        print("ok   generator: <name>[-<variant>]-oQ<level> only, served quant first, oQ-T outputs never")
+        print("ok   generator: <name>[-<variant>]-oQ<level> only, served quant first, oQh outputs never")
 
         # CLI as the shell scripts call it.
         r = subprocess.run([sys.executable, str(REPO / "scripts/model_profile.py"), "source", "--variant", "uncensored",
@@ -124,15 +124,15 @@ def main():
         assert r.returncode == 0 and "quant solved 3/4 (75%), generator 3/4 (75%)" in r.stdout, r.stdout + r.stderr
         assert "held-out tasks (b): quant 2/2" in r.stdout and "worse on: a 2/2->1/2" in r.stdout, r.stdout
         oqup = tmp / "oqup"
-        for name, kl, created in (("v1", 0.050, "2026-11-01"), ("v2", 0.070, "2026-11-02")):
+        for name, ppl, created in (("v1", 5.00, "2026-11-01"), ("v2", 7.00, "2026-11-02")):
             run = oqup / "runs" / name; run.mkdir(parents=True)
             res = {"run": name, "model": "qwen3.8-flash-next", "variant": "", "level": 4, "created": created,
-                   "quant": str(out / f"Qwen3.8-Flash-Next-oQ4t-{name}"), "gb": 50.0,
-                   "m3": {"written_kl": kl, "written_top1": 0.88, "kl": kl, "top1": 0.88}}
+                   "quant": str(out / f"Qwen3.8-Flash-Next-oQ4h-{name}"), "gb": 50.0,
+                   "ppl": {"ppl": ppl, "files": {"heldout-written-se": ppl}}}
             (run / "result.json").write_text(json.dumps(res))
         r = subprocess.run([sys.executable, str(REPO / "scripts/results.py"), "vs-previous", "--oqup", str(oqup),
                             "--run", str(oqup / "runs" / "v2")], capture_output=True, text=True)
-        assert "WARNING: worse than run v1: KL 0.0500 -> 0.0700" in r.stdout, r.stdout + r.stderr
+        assert "WARNING: worse than run v1: PPL 5.0000 -> 7.0000" in r.stdout, r.stdout + r.stderr
         assert results.main(["table", "--oqup", str(oqup)]) == 0
         print("ok   results: agent eval per task, table, regression against the previous run")
     finally:

@@ -148,7 +148,7 @@ class DockerSandbox:
     def __init__(self, workdir: Path, image: str):
         self.workdir = workdir
         self.image = image
-        self.name = f"oqt-agent-{uuid.uuid4().hex[:12]}"
+        self.name = f"oqh-agent-{uuid.uuid4().hex[:12]}"
 
     def start(self):
         subprocess.run(["docker", "run", "-d", "--rm", "--name", self.name, "--network", "none",
@@ -267,13 +267,17 @@ def run_session(task: dict, chat_fn, payload_base: dict, *, work_root: Path, san
     stop_reason = "max steps"
     calls_seen: list[str] = []
     t0 = time.time()
+    # A long task can ask for more turns and a larger transcript than the
+    # default; the caps stay per task so the other sessions are unchanged.
+    steps_limit = int(task.get("max_steps") or max_steps)
+    context_limit = int(task.get("max_context_chars") or max_context_chars)
     try:
         sandbox.start()
         for cmd in task.get("setup", []):
             sandbox.run(cmd, timeout=300)
         # Firmware builds (ESP-IDF, Arduino) need longer than the default per command.
         tools = Tools(work, sandbox, int(task.get("command_timeout", 120)))
-        while steps < max_steps:
+        while steps < steps_limit:
             steps += 1
             body = None
             for _ in range(INVALID_TOOL_CALL_RETRIES + 1):
@@ -319,7 +323,7 @@ def run_session(task: dict, chat_fn, payload_base: dict, *, work_root: Path, san
             if len(calls_seen) >= 4 and len(set(calls_seen[-4:])) == 1:
                 stop_reason = "loop"
                 break
-            if sum(len(json.dumps(m)) for m in messages) > max_context_chars:
+            if sum(len(json.dumps(m)) for m in messages) > context_limit:
                 stop_reason = "context limit"
                 break
         check = task.get("check")

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""prep_calibration.py — turn the corpus into oQ-T calibration prompts.
+"""prep_calibration.py — turn the corpus into oQh v2 calibration prompts.
 
 Implements step 1 of PREP_PLAN.md (§2, §4 stages 1-3):
 
@@ -1640,9 +1640,9 @@ def do_render(out: Path, args) -> int:
         print(f"no kept answers for profile {args.profile} in {adir} (run generate first)",
               file=sys.stderr)
         return 1
-    # The oQ-T eval: a share of the model's own conversations, kept out of the
-    # calibration (short and long windows alike) and written as heldout files
-    # that M3 scores the quant on. Agent sessions are held out per task.
+    # The held-out eval: a share of the model's own conversations, kept out of the
+    # calibration (short and long windows alike) and written as heldout files.
+    # Agent sessions are held out per task.
     answers, held = split_holdout(answers, lambda r: r["id"], answer_group, args.holdout_share, args.seed)
     sessions, held_agent = split_holdout(sessions, lambda r: r["task"], lambda r: "agent",
                                          args.holdout_share, args.seed)
@@ -1653,6 +1653,7 @@ def do_render(out: Path, args) -> int:
 
     mode = "template"
     texts = []
+    doc_meta: dict[str, dict] = {}
     tools_dropped = 0
 
     def answer_text(r):
@@ -1682,29 +1683,59 @@ def do_render(out: Path, args) -> int:
         return text
 
     for r in answers:
-        texts.append((sha(f"{args.seed}|{r['key']}"), answer_text(r)))
+        k = sha(f"{args.seed}|{r['key']}")
+        texts.append((k, answer_text(r)))
+        doc_meta[k] = {"group": answer_group(r), "id": r.get("id"),
+                       "file": r.get("file"), "key": r.get("key"),
+                       "kind": "answer"}
 
     # A whole agent session: system, task, assistant turns with thinking and
     # tool calls, and tool results, rendered with its tool definitions.
     session_texts = [(r["key"], render(r["messages"], r.get("tools"))) for r in sessions]
+    session_docs: dict[str, dict] = {}
+    for r, (k, _text) in zip(sessions, session_texts):
+        doc = {"group": "agent", "task": r.get("task"), "id": r.get("key"),
+               "kind": "agent"}
+        orig = sha(f"{args.seed}|agent|{k}")
+        session_docs[orig] = {**doc, "copy": 0}
+        for copy in range(MAX_AGENT_COPIES):
+            session_docs[sha(f"{orig}|copy{copy}")] = {**doc, "copy": copy}
 
     passages = []
     if "corpus" in PROFILES[args.profile]:
         passages = [b["text"] for b in read_jsonl(out / "blocks.jsonl") if b["mode"] == "passage"]
-    texts += [(sha(f"{args.seed}|passage|{t}"), t) for t in passages]
+    for t in passages:
+        k = sha(f"{args.seed}|passage|{t}")
+        texts.append((k, t))
+        doc_meta[k] = {"group": "passage", "kind": "passage"}
 
     agent = place_agent_sessions(session_texts, texts, agent_share(args.mix, args.profile), tok, args.seed)
     texts += agent.pop("texts")
+    for k, _text in texts:
+        if k not in doc_meta and k in session_docs:
+            doc_meta[k] = session_docs[k]
     texts.sort(key=lambda x: x[0])
     bundle = "\n".join(t for _, t in texts) + "\n"
+
+    document_path = adir / f"documents-{args.profile}.jsonl"
+    documents = []
+    for k, text in texts:
+        meta = doc_meta.get(k, {"group": "unknown", "kind": "unknown"})
+        documents.append({"key": k, "text": text,
+                          "tokens": len(tok(text, add_special_tokens=False)["input_ids"]),
+                          **meta})
+    write_jsonl(document_path, documents)
 
     # Long documents for long-context windows: every agent session, plus chained
     # conversations (consecutive answers from the same file as one multi-turn
     # session) grown to about the window length. Short leftovers are dropped.
     long_docs = []
+    long_meta = []
     target_chars = int(args.long_len * 3.5)
     for r in sessions:
         long_docs.append(render(r["messages"], r.get("tools")))
+        long_meta.append({"group": "agent", "task": r.get("task"),
+                          "id": r.get("key"), "kind": "agent"})
     by_file: dict[str, list[dict]] = {}
     for r in answers:
         if not r.get("tools"):
@@ -1723,16 +1754,22 @@ def do_render(out: Path, args) -> int:
             size += len(turn_user["content"]) + len(r["content"]) + len(r.get("reasoning") or "")
             if size >= target_chars:
                 long_docs.append(render(chain, None))
+                long_meta.append({"group": answer_group(rows[0]), "kind": "chained",
+                                  "file": rows[0].get("file")})
                 chain, size = [], 0
         if chain and size >= target_chars // 4:
             long_docs.append(render(chain, None))
+            long_meta.append({"group": answer_group(rows[0]), "kind": "chained",
+                              "file": rows[0].get("file")})
     long_path = (Path(args.long_bundle).expanduser() if args.long_bundle
                  else adir / f"bundle-long-{args.profile}.jsonl")
     write_jsonl(long_path, [{"text": t} for t in long_docs])
+    long_meta_path = adir / f"long-documents-{args.profile}.jsonl"
+    write_jsonl(long_meta_path, [{"text": t, **m} for t, m in zip(long_docs, long_meta)])
 
     hdir = Path(args.heldout_dir).expanduser() if args.heldout_dir else adir / f"heldout-{args.profile}"
     hdir.mkdir(parents=True, exist_ok=True)
-    for old in hdir.glob("heldout-oqt-*.txt"):
+    for old in hdir.glob("heldout-*.txt"):
         old.unlink()
     heldout = {}
     for g in ("corpus", "legal", "generic", "broad", "agent"):
@@ -1742,7 +1779,7 @@ def do_render(out: Path, args) -> int:
         docs = ([render(r["messages"], r.get("tools")) for r in rows] if g == "agent"
                 else [answer_text(r) for r in rows])
         text = "\n".join(docs) + "\n"
-        hpath = hdir / f"heldout-oqt-{g}.txt"
+        hpath = hdir / f"heldout-{g}.txt"
         hpath.write_text(text, encoding="utf-8")
         heldout[g] = {"file": str(hpath), "items": len(rows),
                       "tokens": len(tok(text, add_special_tokens=False)["input_ids"]),
@@ -1767,11 +1804,14 @@ def do_render(out: Path, args) -> int:
     os.replace(tmp, path)
     n_tokens = len(tok(bundle, add_special_tokens=False)["input_ids"])
     summary = {"bundle": str(path), "profile": args.profile, "sha256": sha(bundle),
+               "source": str(Path(args.source).expanduser()),
                "conversations": len(answers), "agent_sessions": len(sessions), "passages": len(passages),
                "with_tools": sum(1 for r in answers if r.get("tools")),
                "tool_calls_missing_after_render": tools_dropped,
                "tokens": n_tokens, "mode": mode, "agent": agent,
                "long_documents": len(long_docs), "long_bundle": str(long_path),
+               "long_documents_meta": str(long_meta_path),
+               "documents": str(document_path), "document_count": len(documents),
                "long_tokens_est": int(sum(len(t) for t in long_docs) / 3.5),
                "special_tokens_checked": sorted(sp for sp in specials if sp and sp in bundle),
                "holdout_share": args.holdout_share, "heldout": heldout}
@@ -1790,7 +1830,7 @@ def do_render(out: Path, args) -> int:
                   f"or a lower agent weight in the mix (each session is used at most {MAX_AGENT_COPIES} times)",
                   file=sys.stderr, flush=True)
     if heldout:
-        print("render: held out for M3 (not calibrated on): " + ", ".join(
+        print("render: held out (not calibrated on): " + ", ".join(
             f"{g} {h['items']} ({h['tokens']:,} tokens)" for g, h in heldout.items()) + f" -> {hdir}", flush=True)
     return 0
 
@@ -1905,8 +1945,8 @@ def main(argv=None) -> int:
     g.add_argument("--long-len", type=int, default=32768, help="render: target length of long documents")
     g.add_argument("--long-bundle", help="render: long documents output (JSONL with a text field)")
     g.add_argument("--holdout-share", type=float, default=0.05,
-                   help="render: share of prompts and agent tasks kept out of the calibration as the M3 eval")
-    g.add_argument("--heldout-dir", help="render: where the heldout-oqt-<group>.txt files go")
+                   help="render: share of prompts and agent tasks kept out of the calibration as the held-out eval")
+    g.add_argument("--heldout-dir", help="render: where the heldout-<group>.txt files go")
     g.add_argument("--source", help="render: source model dir (tokenizer + chat template)")
     g.add_argument("--bundle", help="render: output path (default <out>/answers/<model>/bundle.txt)")
     args = ap.parse_args(argv)

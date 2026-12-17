@@ -4,7 +4,7 @@
 #   agent_tasks/verify_tasks.sh [task-id ...]
 set -uo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
-WORK="$(mktemp -d "$HOME/.oqt-verify.XXXXXX")"   # under $HOME so colima can mount it
+WORK="$(mktemp -d "$HOME/.oqh-verify.XXXXXX")"   # under $HOME so colima can mount it
 trap 'rm -rf "$WORK"' EXIT
 bad=0
 for tdir in "$HERE"/tasks/*/; do

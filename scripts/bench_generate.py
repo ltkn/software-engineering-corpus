@@ -166,7 +166,7 @@ def cmd_bench(a, key) -> int:
     elif gain < 1.05 and best["setting"] != "off":
         print(f"\nMTP gains under 5% here: keep it as it is (MTP {describe(before)}).")
     else:
-        print(f"\nFastest: MTP {best['setting']}. Use it for a run with OQT_MTP={best['setting']} "
+        print(f"\nFastest: MTP {best['setting']}. Use it for a run with OQH_MTP={best['setting']} "
               f"(about {gain:.2f}x the speed without MTP). Answers are the same either way: MTP only "
               "changes how many tokens each step produces.")
     print(f"(restored the model's own setting: MTP {describe(before)})")

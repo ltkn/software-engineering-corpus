@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""model_profile.py — the models oQ-T knows, and where their checkpoints are.
+"""model_profile.py — the models oQh knows, and where their checkpoints are.
 
 Each model is one file in models/<id>.json: its architecture, official Hugging
 Face repo, request settings (thinking on/off, effort names, sampling) and chat
@@ -35,7 +35,7 @@ REQUIRED = {"id", "name", "architecture", "official_repo", "requests", "render"}
 REQUESTS = {"thinking_off", "thinking_on", "effort", "sampling"}
 EFFORT_LEVELS = {"low", "medium", "max"}
 # Generator preference when several quants of the model exist: the closest to
-# the source first. oQ-T outputs (…-oQ4t-…) and comparison builds are never used.
+# the source first. oQh outputs (…-oQ4h-…) and comparison builds are never used.
 GENERATOR_LEVELS = ("5", "6", "4", "8")
 
 
@@ -57,7 +57,7 @@ def load(model: str | None = None) -> dict:
         paths = profile_paths()
         if len(paths) != 1:
             raise ProfileError(f"{len(paths)} model profiles in {MODELS_DIR}; choose one with "
-                               f"OQT_MODEL=<id> ({', '.join(p.stem for p in paths)})")
+                               f"OQH_MODEL=<id> ({', '.join(p.stem for p in paths)})")
         path = paths[0]
     if not path.exists():
         known = ", ".join(p.stem for p in profile_paths()) or "none"
@@ -182,14 +182,14 @@ def find_source(prof: dict, hub: Path, variant: str | None = None, repo: str | N
         others = [p.name for p in hub.glob("models--*") if p.name != repos[0]
                   and any(source_problem(prof, s) is None for s in _hub_snapshots(hub, p.name))] if hub.is_dir() else []
         for o in others:
-            why.append(f"not used automatically: {o} (a fine-tune: choose it with OQT_VARIANT=<suffix> "
+            why.append(f"not used automatically: {o} (a fine-tune: choose it with OQH_VARIANT=<suffix> "
                        "or SOURCE_REPO=<org>/<name>)")
     why.append("Pass SRC=<dir> to choose a checkpoint yourself.")
     return None, why
 
 
 def _generator_level(name: str, prefix: str) -> str | None:
-    """'5' for <prefix>oQ5e-…, <prefix>oQ5-…; None for oQ-T outputs and comparisons."""
+    """'5' for <prefix>oQ5e-…, <prefix>oQ5-…; None for oQh outputs and comparisons."""
     rest = name[len(prefix):]
     if not rest[:1].isdigit() or name.endswith("-cmp"):
         return None
@@ -234,8 +234,8 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("cmd", choices=["list", "info", "source", "generator", "check-source", "check-quant"])
     ap.add_argument("dir", nargs="?")
-    ap.add_argument("--model", default=os.environ.get("OQT_MODEL") or None)
-    ap.add_argument("--variant", default=os.environ.get("OQT_VARIANT") or None)
+    ap.add_argument("--model", default=os.environ.get("OQH_MODEL") or None)
+    ap.add_argument("--variant", default=os.environ.get("OQH_VARIANT") or None)
     ap.add_argument("--repo", help="source: this Hugging Face repo instead")
     ap.add_argument("--hub", default=os.environ.get("HF_HUB_CACHE", str(Path.home() / ".cache/huggingface/hub")))
     ap.add_argument("--search", nargs="*", default=[], help="folders holding local checkpoints and quants")

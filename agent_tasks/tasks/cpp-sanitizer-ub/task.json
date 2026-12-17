@@ -1,0 +1,7 @@
+{
+ "id": "cpp-sanitizer-ub",
+ "domain": "cpp",
+ "image": "oqh-agent-cpp-shell",
+ "prompt": "The CSV number parser in src/parse.cpp reads one past the end of the input and crashes under AddressSanitizer on edge cases. Fix the parser so it rejects malformed input safely without changing the public API. Build and run `make test` (address and undefined-behaviour sanitizers are enabled).",
+ "check": "make test"
+}
