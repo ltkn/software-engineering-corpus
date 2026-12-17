@@ -12,6 +12,8 @@ python3 -m py_compile "$REPO"/scripts/*.py "$REPO"/scripts/testing/*.py
 echo "ok   syntax"
 echo "== calibration exporter =="
 python3 "$HERE/test_oqh_calibration.py"
+echo "== seeds and structured outputs =="
+python3 "$HERE/test_prep_seeds.py"
 echo "== model profiles and results =="
 python3 "$HERE/test_model_profile.py"
 echo "== legal anonymiser =="

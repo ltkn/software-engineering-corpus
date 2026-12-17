@@ -352,12 +352,13 @@ import json, sys
 kind, path = sys.argv[1], sys.argv[2]
 d = json.load(open(path))
 if kind == "generate":
-    print("[{}] {}/{} answers kept, {:,} tokens {}, {} with tool calls, {}".format(
+    print("[{}] {}/{} answers kept, {:,} tokens {}, {} with tool calls, {} with response_format, {}".format(
         d["profile"], d["kept"], d["requests"], d["tokens"], d.get("tokens_by_group", {}),
-        d.get("with_tool_calls", 0), d["verdicts"]))
+        d.get("with_tool_calls", 0), d.get("with_response_format", 0), d["verdicts"]))
 elif kind == "render":
-    print("[{}] {} conversations ({} with tools), {} agent sessions, {} passages, {:,} tokens ({}); {} long documents (~{:,} tokens)".format(
-        d["profile"], d["conversations"], d.get("with_tools", 0), d.get("agent_sessions", 0), d["passages"],
+    print("[{}] {} conversations ({} with tools, {} with response_format), {} agent sessions, {} passages, {:,} tokens ({}); {} long documents (~{:,} tokens)".format(
+        d["profile"], d["conversations"], d.get("with_tools", 0), d.get("with_response_format", 0),
+        d.get("agent_sessions", 0), d["passages"],
         d["tokens"], d["mode"], d.get("long_documents", 0), d.get("long_tokens_est", 0)))
 elif kind == "agent":
     print("{}/{} sessions kept, {} solved by their check, {} failed to run, mean {} steps, {:,} tokens".format(

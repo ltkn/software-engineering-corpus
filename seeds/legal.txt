@@ -1,5 +1,5 @@
 # Legal seed list: French law, written in French (prep stage "seed", group "legal").
-# One seed per line: "id: description", optional tags [tools] or [lang=xx].
+# One seed per line: "id: description", optional tags [tools], [schema] or [lang=xx].
 succession-devolution: un héritier ou son avocat demande qui hérite et dans quelles proportions (ordres et degrés, représentation, conjoint survivant en présence d'enfants communs ou non, usufruit ou quart en propriété), avec un arbre familial décrit en détail [lang=fr]
 succession-reserve-quotite: calcul de la réserve héréditaire et de la quotité disponible (articles 912 à 914-1 du code civil), réunion fictive des donations, imputation et réduction des libéralités, avec des chiffres [lang=fr]
 succession-rapport-reduction: rapport des donations (articles 843 et 860 du code civil), donation déguisée, avantage indirect (occupation gratuite, prêt non remboursé), action en réduction et indemnité de réduction [lang=fr]
@@ -32,3 +32,4 @@ responsabilite-dommages: responsabilité civile et indemnisation : accident de l
 decision-lecture: on colle un extrait réel ou réaliste d'un jugement ou d'un arrêt (dispositif, motifs) et on demande ce qui a été décidé, qui gagne, ce qui reste à faire et les délais de recours [lang=fr]
 legal-tools-search: recherche juridique avec des outils : chercher des décisions par juridiction et thème, lire un article de code en vigueur à une date donnée, comparer deux versions d'un article [tools] [lang=fr]
 legal-tools-dossier: gestion d'un dossier de succession ou de contentieux avec des outils : calculer des parts, planifier des échéances procédurales, générer un courrier, chercher une pièce [tools] [lang=fr]
+legal-acte-extraction: extraire d'un acte ou d'un jugement collé les données structurées (juridiction, date, parties, dispositif, montants, délais de recours) dans un schéma JSON fixe [schema] [lang=fr]

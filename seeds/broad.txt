@@ -1,5 +1,5 @@
 # Broad seed list: non-coding tasks so rarely used experts still see data.
-# One seed per line: "id: description", optional tags [tools] or [lang=xx].
+# One seed per line: "id: description", optional tags [tools], [schema] or [lang=xx].
 math-word: math word problems needing several steps of reasoning
 math-proof: short proofs and explanations of mathematical ideas
 logic-puzzles: logic puzzles, riddles and constraint problems

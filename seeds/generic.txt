@@ -1,5 +1,5 @@
 # Generic seed list: software tasks OUTSIDE the corpus's own stack.
-# One seed per line: "id: description", optional tags [tools] or [lang=xx].
+# One seed per line: "id: description", optional tags [tools], [schema] or [lang=xx].
 # The model writes several realistic prompts per seed (prep stage "seed").
 go-service: a Go HTTP service or CLI: handlers, context cancellation, goroutine leaks, error wrapping
 go-concurrency: Go concurrency bugs with channels, mutexes and worker pools
@@ -51,3 +51,17 @@ latex-typst: documents in LaTeX or Typst: layout, bibliography, math
 accessibility-mobile: mobile accessibility on iOS and Android
 code-explain: explaining an unfamiliar piece of legacy code in any language
 career-engineering: engineering career questions: interviews, estimation, code review culture
+tools-search-docs: assistant tasks that search a documentation or knowledge base with a search tool, read the best result, and answer with citations [tools]
+tools-db-readonly: questions answered by querying a read-only database tool (SQL over Postgres or an analytics warehouse) and reporting the rows that matter [tools]
+tools-http-api: tasks that call an external HTTP API tool (weather, currency rates, GitHub issues) with path, query or header arguments and use the response [tools]
+tools-file-edit: workspace tasks that list, read and edit files through dedicated file tools (read_file, edit_file, list_dir) and check the result after the edit [tools]
+tools-shell-run: tasks that run a shell or code-execution tool in a sandbox, read the output, and act on an error it prints [tools]
+tools-parallel-calls: requests whose answer needs two or three independent tool calls at once (weather in two cities, two calendars, two issue searches) before answering [tools]
+tools-error-retry: tasks where the first tool call fails or returns an error (validation error, 404, timeout), the model corrects its arguments, retries, and then answers [tools]
+tools-mcp-service: tasks against MCP-style named tools (github_search_issues, postgres_query, slack_send_message, calendar_create_event) that need a namespaced tool call [tools]
+schema-invoice-extract: messy invoice, receipt or purchase-order text and emails to extract into a fixed JSON schema [schema]
+schema-ticket-classify: support tickets or issue reports classified into fixed categories, priority and routing fields with a JSON schema [schema]
+schema-api-response: shaping an API response or config file from facts in the prompt into a fixed nested JSON schema (objects, arrays, enums) [schema]
+schema-form-fill: filling a structured form (customer intake, appointment, loan application) from a pasted conversation or email into a JSON schema with nested objects [schema]
+schema-code-review: reviewing a pull request and returning a structured review object (verdict, findings with file, line, severity, summary) as JSON [schema]
+tools-schema-agent: agent tasks that call tools first and must finish with a final JSON answer matching a response schema [tools] [schema]

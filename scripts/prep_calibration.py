@@ -3,9 +3,9 @@
 
 Implements step 1 of PREP_PLAN.md (§2, §4 stages 1-3):
 
-  check     Render one tool-calling, thinking conversation through the source
-            model's chat template with the model profile's settings, so a
-            mismatch fails in seconds (oMLX venv python).
+  check     Render one tool-calling, response_format, thinking conversation
+            through the source model's chat template with the model profile's
+            settings, so a mismatch fails in seconds (oMLX venv python).
   extract   Split calibration/*.txt into blocks, classify every block with the
             per-file rule table below, and write the rule-made prompts.
             Exits non-zero if any block is unaccounted for.
@@ -14,7 +14,9 @@ Implements step 1 of PREP_PLAN.md (§2, §4 stages 1-3):
             Each answer passes a leakage check; rejected drafts are retried.
   seed      Have the served model write prompts from seeds/generic.txt (software
             outside the corpus) and seeds/broad.txt (non-coding, multilingual,
-            tool calling); the corpus-free material (PREP_PLAN.md §2 D, F).
+            tool calling, structured outputs); the corpus-free material
+            (PREP_PLAN.md §2 D, F). A [tools] seed adds OpenAI function
+            definitions, a [schema] seed a response_format JSON Schema.
   legal     French court decisions as analysis requests, sent the way the
             analysis app sends them (legal/prompts/): real succession decisions
             (scripts/export_decisions.py), real decisions in other areas
@@ -26,9 +28,12 @@ Implements step 1 of PREP_PLAN.md (§2, §4 stages 1-3):
             sandboxes (no network) and record whole sessions (PREP_PLAN.md §5).
   generate  Have the served model answer the prompts (thinking on, generic
             effort levels), sampled by manifest share up to a token budget.
-            Every request is cached, so a rerun resumes exactly.
+            Tools and response_format go to the server; structured answers
+            are checked against their schema. Every request is cached, so a
+            rerun resumes exactly.
   render    Write the kept conversations in the source model's chat template
-            (thinking included) into one calibration text file, and check
+            (thinking included, oMLX's JSON system instruction for
+            response_format) into one calibration text file, and check
             that every special token survives as a single token. Needs
             `transformers`: run it with the oMLX venv python.
   all       extract, then derive.
@@ -673,7 +678,7 @@ def do_derive(out: Path, args, only: set[str] | None) -> int:
 # seed (PREP_PLAN.md §2 D and F): prompts written by the model from seed lists
 # ---------------------------------------------------------------------------
 
-SEED_VERSION = "seed-v1"
+SEED_VERSION = "seed-v2"
 SEED_GROUPS = ("generic", "broad", "legal")
 SEEDS_DIR = REPO / "seeds"
 
@@ -687,13 +692,29 @@ SEED_SYSTEM = (
 SEED_TOOLS = (
     " Each object must also have a \"tools\" array of 1 to 4 function definitions in the "
     "OpenAI format ({{\"type\": \"function\", \"function\": {{\"name\", \"description\", "
-    "\"parameters\" as JSON Schema}}}}), and answering the prompt must require calling at "
-    "least one of them."
+    "\"parameters\" as JSON Schema}}}}). Write strict JSON Schema as current models expect: "
+    "\"type\": \"object\", \"properties\" with types, enum and descriptions, every property "
+    "in \"required\", \"additionalProperties\": false; nest objects and arrays where the "
+    "arguments need them. Name tools the way MCP servers do (snake_case, a namespaced name "
+    "such as github_search_issues when it fits). Answering the prompt must require calling "
+    "at least one of them; when the request naturally needs several calls at once, expect "
+    "them in one turn."
+)
+SEED_SCHEMA = (
+    " Each object must also have a \"response_format\" in the OpenAI structured outputs "
+    "shape: {{\"type\": \"json_schema\", \"json_schema\": {{\"name\": \"snake_case\", "
+    "\"description\": \"...\", \"strict\": true, \"schema\": {{...}}}}}} with the schema "
+    "as JSON Schema (\"type\": \"object\", \"properties\" with types, enum and "
+    "descriptions, every property in \"required\", \"additionalProperties\": false; nest "
+    "objects and arrays where the answer needs them). Keep it small: one top-level object "
+    "of 3 to 8 properties, in the prompt's language. The prompt must need the model's "
+    "final answer to be that JSON object; when the object also has \"tools\", the model "
+    "may call them first and its final answer must still be the JSON object."
 )
 
 
 def load_seeds(group: str) -> list[dict]:
-    """Parse seeds/<group>.txt: 'id: description [tools] [lang=xx]' per line."""
+    """Parse seeds/<group>.txt: 'id: description [tools] [schema] [lang=xx]' per line."""
     path = SEEDS_DIR / f"{group}.txt"
     seeds = []
     for line in path.read_text(encoding="utf-8").splitlines():
@@ -704,8 +725,8 @@ def load_seeds(group: str) -> list[dict]:
         tags = re.findall(r"\[([^\]]+)\]", desc)
         desc = re.sub(r"\s*\[[^\]]+\]", "", desc).strip()
         lang = next((t.split("=", 1)[1] for t in tags if t.startswith("lang=")), None)
-        seeds.append({"id": sid.strip(), "desc": desc, "tools": "tools" in tags, "lang": lang,
-                      "group": group})
+        seeds.append({"id": sid.strip(), "desc": desc, "tools": "tools" in tags,
+                      "schema": "schema" in tags, "lang": lang, "group": group})
     return seeds
 
 
@@ -738,9 +759,32 @@ def _normalize_tools(tools) -> list[dict] | None:
     return out
 
 
+def _normalize_response_format(rf) -> dict | None:
+    """OpenAI response_format in its structured outputs shape, or None when unusable.
+
+    json_schema keeps the schema as given: oMLX compiles it with xgrammar and
+    validates the answer against it. json_object only asks for valid JSON.
+    """
+    if not isinstance(rf, dict) or rf.get("type") not in ("json_schema", "json_object"):
+        return None
+    if rf["type"] == "json_object":
+        return {"type": "json_object"}
+    spec = rf.get("json_schema")
+    if not isinstance(spec, dict):
+        spec = {k: rf[k] for k in ("name", "description", "schema", "strict") if k in rf}
+    schema, name = spec.get("schema"), spec.get("name")
+    if not isinstance(schema, dict) or not isinstance(name, str) or not re.fullmatch(
+            r"[A-Za-z0-9_-]{1,64}", name.strip()):
+        return None
+    return {"type": "json_schema", "json_schema": {
+        "name": name.strip(), "description": str(spec.get("description") or ""),
+        "schema": schema, "strict": bool(spec.get("strict", True))}}
+
+
 def seed_one(seed: dict, args, prof: dict, cache_dir: Path) -> dict:
     n = args.prompts_per_seed
-    system = SEED_SYSTEM.format(n=n) + (SEED_TOOLS.format() if seed["tools"] else "")
+    system = (SEED_SYSTEM.format(n=n) + (SEED_TOOLS.format() if seed["tools"] else "")
+              + (SEED_SCHEMA.format() if seed["schema"] else ""))
     user_msg = f"Topic: {seed['desc']}."
     if seed["lang"]:
         user_msg += f" Write every request in the language with code {seed['lang']}."
@@ -775,6 +819,11 @@ def seed_one(seed: dict, args, prof: dict, cache_dir: Path) -> dict:
                 if tools is None:
                     continue
                 row["tools"] = tools
+            if seed["schema"]:
+                response_format = _normalize_response_format(it.get("response_format"))
+                if response_format is None:
+                    continue
+                row["response_format"] = response_format
             prompts.append(row)
         if prompts:
             break
@@ -814,12 +863,15 @@ def do_seed(out: Path, args) -> int:
                        "reason": "seed", "share": 1.0, "messages": user(pr["prompt"])}
                 if pr.get("tools"):
                     row["tools"] = pr["tools"]
+                if pr.get("response_format"):
+                    row["response_format"] = pr["response_format"]
                 rows.append(row)
     write_jsonl(out / "seed_prompts.jsonl", rows)
     by = {g: sum(1 for r in rows if r["source"] == f"seed-{g}") for g in SEED_GROUPS}
     tools = sum(1 for r in rows if r.get("tools"))
-    print(f"seed: {len(rows)} prompts from {len(seeds)} seeds ({by}, {tools} with tools) -> "
-          f"{out / 'seed_prompts.jsonl'}", flush=True)
+    schema = sum(1 for r in rows if r.get("response_format"))
+    print(f"seed: {len(rows)} prompts from {len(seeds)} seeds ({by}, {tools} with tools, "
+          f"{schema} with response_format) -> {out / 'seed_prompts.jsonl'}", flush=True)
     for f in failed:
         print(f"  seed failed: {f}", file=sys.stderr)
     return 1 if len(failed) > len(seeds) // 4 else 0
@@ -996,7 +1048,7 @@ def do_legal(out: Path, args) -> int:
 # generate (PREP_PLAN.md §4 stages 4-5, §4a, §6)
 # ---------------------------------------------------------------------------
 
-GENERATE_VERSION = "generate-v1"
+GENERATE_VERSION = "generate-v2"
 EFFORT_LEVELS = ("max", "medium", "low")
 PROFILES = {
     # profile name -> prompt groups it draws from
@@ -1116,7 +1168,101 @@ def plan_requests(prompts: list[dict], args) -> list[dict]:
     return items
 
 
-def verdict(content: str, reasoning: str, finish: str | None, tool_calls=None) -> tuple[bool, str]:
+JSON_TYPES = {"object": dict, "array": list, "string": str, "integer": int,
+              "number": (int, float), "boolean": bool, "null": type(None)}
+
+
+def _schema_problem(schema, value, path: str = "$") -> str | None:
+    """First place a JSON value disagrees with the JSON Schema structured outputs use
+    (type, enum, const, required, properties, additionalProperties, items, anyOf,
+    oneOf, allOf, minItems, maxItems); None when it agrees."""
+    if not isinstance(schema, dict):
+        return None if schema is True else f"{path}: malformed schema"
+    types = schema.get("type")
+    if isinstance(types, str):
+        types = [types]
+    if isinstance(types, list) and types:
+        ok = False
+        for t in types:
+            want = JSON_TYPES.get(t)
+            if want is None:
+                ok = True
+            elif t in ("integer", "number") and isinstance(value, bool):
+                ok = False
+            else:
+                ok = isinstance(value, want)
+            if ok:
+                break
+        if not ok:
+            return f"{path}: {type(value).__name__} is not {types}"
+    if "enum" in schema and value not in schema["enum"]:
+        return f"{path}: not in enum"
+    if "const" in schema and value != schema["const"]:
+        return f"{path}: not the const value"
+    if isinstance(schema.get("anyOf"), list):
+        if not any(_schema_problem(sub, value, path) is None for sub in schema["anyOf"]):
+            return f"{path}: matches no anyOf branch"
+    if isinstance(schema.get("oneOf"), list):
+        hits = sum(1 for sub in schema["oneOf"] if _schema_problem(sub, value, path) is None)
+        if hits != 1:
+            return f"{path}: matches {hits} oneOf branches"
+    for sub in schema.get("allOf") or []:
+        why = _schema_problem(sub, value, path)
+        if why:
+            return why
+    if isinstance(value, dict):
+        for key in schema.get("required") or []:
+            if key not in value:
+                return f"{path}: missing {key!r}"
+        props = schema.get("properties") if isinstance(schema.get("properties"), dict) else {}
+        extra = schema.get("additionalProperties", True)
+        for key, sub in value.items():
+            if key in props:
+                why = _schema_problem(props[key], sub, f"{path}.{key}")
+            elif extra is False:
+                return f"{path}: unexpected {key!r}"
+            elif isinstance(extra, dict):
+                why = _schema_problem(extra, sub, f"{path}.{key}")
+            else:
+                why = None
+            if why:
+                return why
+    if isinstance(value, list):
+        items = schema.get("items")
+        if isinstance(items, dict):
+            for i, sub in enumerate(value):
+                why = _schema_problem(items, sub, f"{path}[{i}]")
+                if why:
+                    return why
+        if "minItems" in schema and len(value) < schema["minItems"]:
+            return f"{path}: fewer than {schema['minItems']} items"
+        if "maxItems" in schema and len(value) > schema["maxItems"]:
+            return f"{path}: more than {schema['maxItems']} items"
+    return None
+
+
+def json_answer_problem(content: str, response_format) -> str | None:
+    """Why an answer to a response_format request is not the JSON it asked for
+    (None when it is). The model's own text is parsed, fences included, as oMLX
+    returns it after its grammar has constrained every token."""
+    text = content.strip()
+    if text.startswith("```"):
+        text = re.sub(r"^```[A-Za-z0-9_-]*\s*\n?", "", text)
+        text = re.sub(r"\n?```\s*$", "", text).strip()
+    try:
+        value = json.loads(text)
+    except ValueError:
+        return "not JSON"
+    if response_format.get("type") == "json_schema":
+        spec = response_format.get("json_schema") or {}
+        why = _schema_problem(spec.get("schema") or {}, value)
+        if why:
+            return f"JSON schema: {why}"
+    return None
+
+
+def verdict(content: str, reasoning: str, finish: str | None, tool_calls=None,
+            response_format=None) -> tuple[bool, str]:
     import zlib
 
     text = f"{reasoning}\n{content}".strip()
@@ -1129,6 +1275,12 @@ def verdict(content: str, reasoning: str, finish: str | None, tool_calls=None) -
     if len(content) < 400 and not tool_calls and re.search(
             r"(?i)\b(i can(no|')t (help|assist)|i'm not able to help|i won't (help|provide))", content):
         return False, "refusal"
+    if response_format and not tool_calls:
+        # The grammar should have guaranteed this; a tool call turn is not the
+        # final answer, so only the answer is checked against the schema.
+        problem = json_answer_problem(content, response_format)
+        if problem:
+            return False, problem
     if finish == "length":
         # Thinking that hit the token cap is still the model's own text, so it
         # stays useful for calibration; it is kept and counted separately.
@@ -1149,6 +1301,8 @@ def generate_one(item: dict, args, prof: dict, cache_dir: Path) -> dict:
     }
     if p.get("tools"):
         payload["tools"] = p["tools"]
+    if p.get("response_format"):
+        payload["response_format"] = p["response_format"]
     key = sha(json.dumps([GENERATE_VERSION, p["sha"], p["messages"], item["sample"], payload],
                          sort_keys=True))
     cpath = cache_dir / f"{key}.json"
@@ -1173,10 +1327,12 @@ def generate_one(item: dict, args, prof: dict, cache_dir: Path) -> dict:
             usage = body.get("usage") or {}
             tokens = int(usage.get("completion_tokens")
                          or (len(content) + len(reasoning) + len(json.dumps(tool_calls or ""))) // 4)
-            ok, why = verdict(content, reasoning, choice.get("finish_reason"), tool_calls)
+            ok, why = verdict(content, reasoning, choice.get("finish_reason"), tool_calls,
+                              p.get("response_format"))
             rec = {"key": key, "id": p["id"], "file": p["file"], "sha": p["sha"],
                    "sample": item["sample"], "effort": item["effort"],
                    "model": args.model, "messages": p["messages"], "tools": p.get("tools"),
+                   "response_format": p.get("response_format"),
                    "reasoning": reasoning, "content": content, "tool_calls": tool_calls,
                    "finish_reason": choice.get("finish_reason"), "tokens": tokens,
                    "seconds": round(time.time() - t0, 2), "keep": ok, "why": why,
@@ -1315,6 +1471,7 @@ def do_generate(out: Path, args) -> int:
                "tokens_by_group": group_tokens, "budget": budget, "verdicts": why_counts,
                "kept_by_effort": effort_counts,
                "with_tool_calls": sum(1 for r in kept if r.get("tool_calls")),
+               "with_response_format": sum(1 for r in kept if r.get("response_format")),
                "by_file": {k: {"kept": a, "dropped": b, "tokens": t} for k, (a, b, t) in sorted(by_file.items())},
                "minutes": round((time.time() - clock["t0"]) / 60, 1),
                "speed": generation_speed(results)}
@@ -1536,6 +1693,60 @@ def make_renderer(source: str, prof: dict):
     return tok, render
 
 
+def json_system_prompt(response_format, *, tools_available: bool = False) -> str | None:
+    """The leading-system instruction oMLX adds for a response_format request
+    (omlx/api/tool_calling.py, build_json_system_prompt): the grammar constrains
+    the tokens, so the instruction tells the model what its final answer must
+    contain, leaving reasoning and any tool calls before it free."""
+    if not response_format:
+        return None
+    kind = response_format.get("type")
+    if kind == "json_object":
+        if not tools_available:
+            return ("You must respond with valid JSON only. "
+                    "Do not include any explanation or text outside the JSON object.")
+        prompt = ("Your final answer must be valid JSON only. "
+                  "Do not include Markdown or text outside the final JSON object.")
+    elif kind == "json_schema":
+        spec = response_format.get("json_schema") or {}
+        schema = spec.get("schema") or {}
+        name = spec.get("name") or "response"
+        description = spec.get("description") or ""
+        if tools_available:
+            prompt = f"Your final answer must be valid JSON matching the '{name}' schema."
+        else:
+            prompt = f"You must respond with valid JSON matching the '{name}' schema."
+        if description:
+            prompt += f" {description}"
+        prompt += f"\n\nJSON Schema:\n```json\n{json.dumps(schema, indent=2)}\n```\n\n"
+        if tools_available:
+            prompt += ("For the final answer, return only the JSON value, "
+                       "with no Markdown or text outside it.")
+        else:
+            prompt += "Respond with only the JSON object, no additional text or explanation."
+    else:
+        return None
+    if tools_available:
+        prompt += ("\nYou may call available tools as needed before your final answer. "
+                   "The JSON format requirement applies only to the final answer, "
+                   "not to tool calls or tool results.")
+    return prompt
+
+
+def inject_json_instruction(messages: list[dict], instruction: str) -> list[dict]:
+    """Append the instruction to a leading system message, or prepend one
+    (omlx/server.py, _inject_json_instruction): a mid-conversation system
+    message stays where it is, as the prefix cache keeps it."""
+    messages = list(messages)
+    if messages and messages[0].get("role") == "system":
+        first = dict(messages[0])
+        first["content"] = f"{first.get('content', '')}\n\n{instruction}"
+        messages[0] = first
+    else:
+        messages.insert(0, {"role": "system", "content": instruction})
+    return messages
+
+
 def do_check(args) -> int:
     """Render one conversation shaped like the pipeline's (thinking, a tool call
     with JSON-string arguments as the API returns them, a tool result) through
@@ -1580,6 +1791,28 @@ def do_check(args) -> int:
         return 1
     print(f"check: chat template renders thinking, tool calls and tool results "
           f"({len(text):,} chars, profile {prof['id']})")
+    rf = {"type": "json_schema", "json_schema": {
+        "name": "file_summary", "description": "",
+        "schema": {"type": "object", "properties": {
+            "path": {"type": "string"}, "size": {"type": "integer"}},
+            "required": ["path", "size"], "additionalProperties": False},
+        "strict": True}}
+    instruction = json_system_prompt(rf, tools_available=bool(tools))
+    try:
+        text2 = render(inject_json_instruction(messages, instruction), tools)
+    except Exception as e:  # the template rejected the conversation
+        print(f"check: the chat template of {args.source} fails on a response_format "
+              f"conversation with profile {prof['id']}: {type(e).__name__}: {e}", file=sys.stderr)
+        return 1
+    missing = [m for m in ("checkmarkthinking", "checkmarkpath", "checkmarkresult",
+                           "checkmarkanswer", "file_summary", "JSON Schema:") if m not in text2]
+    if missing:
+        print(f"check: the rendered response_format conversation lost {missing} (profile "
+              f"{prof['id']}: the template must keep its leading system message)",
+              file=sys.stderr)
+        return 1
+    print(f"check: chat template renders the JSON schema instruction with tools "
+          f"({len(text2):,} chars, profile {prof['id']})")
     return 0
 
 
@@ -1655,15 +1888,27 @@ def do_render(out: Path, args) -> int:
     texts = []
     doc_meta: dict[str, dict] = {}
     tools_dropped = 0
+    json_dropped = 0
+
+    def prompt_messages(r):
+        # What oMLX puts in the model's prompt for a response_format request:
+        # the JSON instruction in the leading system message, kept across turns.
+        msgs = r["messages"]
+        if r.get("response_format"):
+            instruction = json_system_prompt(r["response_format"],
+                                            tools_available=bool(r.get("tools")))
+            if instruction:
+                msgs = inject_json_instruction(msgs, instruction)
+        return msgs
 
     def answer_text(r):
-        nonlocal mode, tools_dropped
+        nonlocal mode, tools_dropped, json_dropped
         assistant = {"role": "assistant", "content": r["content"]}
         if r.get("reasoning"):
             assistant["reasoning_content"] = r["reasoning"]
         if r.get("tool_calls"):
             assistant["tool_calls"] = r["tool_calls"]
-        msgs = [*r["messages"], assistant]
+        msgs = [*prompt_messages(r), assistant]
         if mode == "template":
             text = render(msgs, r.get("tools"))
             if r.get("reasoning") and r["reasoning"][:80] not in text:
@@ -1675,11 +1920,16 @@ def do_render(out: Path, args) -> int:
             inline.pop("reasoning_content", None)
             if r.get("reasoning"):
                 inline["content"] = f"<think>\n{r['reasoning']}\n</think>\n\n{r['content']}"
-            text = render([*r["messages"], inline], r.get("tools"))
+            text = render([*msgs[:-1], inline], r.get("tools"))
         if r.get("tool_calls"):
             names = [((c.get("function") or {}).get("name") or "") for c in r["tool_calls"]]
             if not all(n and n in text for n in names):
                 tools_dropped += 1
+        if r.get("response_format"):
+            instruction = json_system_prompt(r["response_format"],
+                                            tools_available=bool(r.get("tools")))
+            if instruction and instruction.splitlines()[0][:48] not in text:
+                json_dropped += 1
         return text
 
     for r in answers:
@@ -1742,7 +1992,7 @@ def do_render(out: Path, args) -> int:
                           "id": r.get("key"), "kind": "agent"})
     by_file: dict[str, list[dict]] = {}
     for r in answers:
-        if not r.get("tools"):
+        if not r.get("tools") and not r.get("response_format"):
             by_file.setdefault(r["file"], []).append(r)
     for _, rows in sorted(by_file.items()):
         rows.sort(key=lambda r: (r["id"], r["sample"]))
@@ -1811,7 +2061,9 @@ def do_render(out: Path, args) -> int:
                "source": str(Path(args.source).expanduser()),
                "conversations": len(answers), "agent_sessions": len(sessions), "passages": len(passages),
                "with_tools": sum(1 for r in answers if r.get("tools")),
+               "with_response_format": sum(1 for r in answers if r.get("response_format")),
                "tool_calls_missing_after_render": tools_dropped,
+               "json_instructions_missing_after_render": json_dropped,
                "tokens": n_tokens, "mode": mode, "agent": agent,
                "long_documents": len(long_docs), "long_bundle": str(long_path),
                "long_documents_meta": str(long_meta_path),
@@ -1823,7 +2075,12 @@ def do_render(out: Path, args) -> int:
     if tools_dropped:
         print(f"render: WARNING {tools_dropped} answers had tool calls that the chat template did "
               "not render; check the template's tool-call support", file=sys.stderr)
-    print(f"render: [{args.profile}] {len(answers)} conversations ({summary['with_tools']} with tools), "
+    if json_dropped:
+        print(f"render: WARNING {json_dropped} answers had a response_format instruction that "
+              "the chat template did not render; check its leading system message support",
+              file=sys.stderr)
+    print(f"render: [{args.profile}] {len(answers)} conversations ({summary['with_tools']} with tools, "
+          f"{summary['with_response_format']} with response_format), "
           f"{len(sessions)} agent sessions, {len(long_docs)} long documents "
           f"+ {len(passages)} passages, {n_tokens:,} tokens, mode {mode} -> {path}", flush=True)
     if agent["target_share"] is not None:
