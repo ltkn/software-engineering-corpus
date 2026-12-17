@@ -919,3 +919,11 @@ record WorkerStatus(long id, long ageSeconds) {
 Why: a status page flagged every worker stale on one application server and none on another. The first suspect was the heartbeat interval; doubling it moved nothing, because the age was `Duration.between(heartbeatAt, Instant.now())` — a database stamp subtracted from an application clock that ran ten minutes ahead. Comparing `SELECT now()` with `Instant.now()` on both servers measured the skew directly and explained the split. The second failure was quieter: a worker whose clock ran ahead reported heartbeats from the future, its age stayed negative, and when it froze it kept reading fresh. Bounding the claim by `received_at`, the moment this side stored it, turns a frozen producer stale on schedule. Ages travel as durations, so the browser never subtracts anything.
 Counter-pattern: shipping `heartbeatAt` to the client and computing `Date.now() - heartbeatAt` there; `Clock.systemUTC()` used for comparison with stamps written by another host; trusting a producer-supplied timestamp as an observation.
 Check: a test with an application `Clock` offset by minutes (`Clock.offset`) still reports the database-side age, and a row with `heartbeat_at` in the future and an old `received_at` reports stale.
+
+---
+
+Concept: Exact decimal amounts are rounded once, at the boundary, with the scale and rounding mode stated.
+Micro-example: hold amounts in integer pence or in BigDecimal with scale 2; do every operation in the engine with a stated rounding mode and round only when producing an output; split a total with a remainder rule (largest remainder) so the parts sum to the whole.
+Why: binary floating point makes 0.1 + 0.2 compare unequal to 0.3, and rounding at intermediate steps accumulates a penny error that disagrees with a tax calculation.
+Pitfall: divide without a scale and mode throws ArithmeticException; parse an amount into a double and compare with equals.
+Check: property tests that the parts sum to the total, and a boundary table for half-up and half-even rounding, in pennies.

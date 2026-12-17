@@ -2,8 +2,8 @@
  "schema": 1,
  "bundle": {
   "target_tokens": "200k-250k weighted",
-  "blocks_counted": 2293,
-  "unweighted_estimate": "~280.9k est of 2157 counted blocks (bytes/5.5 pre-check; 2026-11-11 added the task-first files 32-48 and task-first blocks in 20-observability, refreshed the same day against 2025-2026 releases; these blocks are prompts for oQ-T generation rather than calibration text; ~1063.1k as sum(tokens x weight)); 2026-12-17 added 50-transit-gtfs and the platform, auth, PostgreSQL and embedded pattern blocks",
+  "blocks_counted": 2298,
+  "unweighted_estimate": "~280.9k est of 2157 counted blocks (bytes/5.5 pre-check; 2026-11-11 added the task-first files 32-48 and task-first blocks in 20-observability, refreshed the same day against 2025-2026 releases; these blocks are prompts for oQ-T generation rather than calibration text; ~1063.1k as sum(tokens x weight)); 2026-12-17 added 50-transit-gtfs and the platform, auth, PostgreSQL, embedded and tax-engine pattern blocks",
   "eval": [
    "eval/heldout-written-se.txt"
   ]
@@ -65,8 +65,8 @@
   },
   {
    "id": "10-java",
-   "blocks": 82,
-   "tokens": "est ~12.9k (pre-check 69.3 KB, ~157/block, 2026-11-14)",
+   "blocks": 83,
+   "tokens": "est ~13.1k (pre-check 70.1 KB, ~157/block, 2026-12-17)",
    "share": 7.5
   },
   {
@@ -113,8 +113,8 @@
   },
   {
    "id": "18-testing",
-   "blocks": 47,
-   "tokens": "est ~5.6k (pre-check 30.0 KB, ~119/block, 2026-12-17)",
+   "blocks": 49,
+   "tokens": "est ~5.8k (pre-check 31.3 KB, ~119/block, 2026-12-17)",
    "share": 3.0
   },
   {
@@ -143,8 +143,8 @@
   },
   {
    "id": "23-finance-quant",
-   "blocks": 32,
-   "tokens": "est ~3.9k (pre-check 20.9 KB, ~121/block, 2026-10-07)",
+   "blocks": 34,
+   "tokens": "est ~4.2k (pre-check 22.4 KB, ~123/block, 2026-12-17)",
    "share": 1.5
   },
   {

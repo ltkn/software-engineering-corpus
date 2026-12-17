@@ -16,7 +16,9 @@ Implements step 1 of PREP_PLAN.md (§2, §4 stages 1-3):
             outside the corpus) and seeds/broad.txt (non-coding, multilingual,
             tool calling, structured outputs); the corpus-free material
             (PREP_PLAN.md §2 D, F). A [tools] seed adds OpenAI function
-            definitions, a [schema] seed a response_format JSON Schema.
+            definitions, a [schema] seed a response_format JSON Schema, a
+            [chat] seed long-form writing and a [reasoning] seed a multi-step
+            problem (broad group).
   legal     French court decisions as analysis requests, sent the way the
             analysis app sends them (legal/prompts/): real succession decisions
             (scripts/export_decisions.py), real decisions in other areas
@@ -679,7 +681,7 @@ def do_derive(out: Path, args, only: set[str] | None) -> int:
 # seed (PREP_PLAN.md §2 D and F): prompts written by the model from seed lists
 # ---------------------------------------------------------------------------
 
-SEED_VERSION = "seed-v2"
+SEED_VERSION = "seed-v3"
 SEED_GROUPS = ("generic", "broad", "legal")
 SEEDS_DIR = REPO / "seeds"
 
@@ -714,8 +716,25 @@ SEED_SCHEMA = (
 )
 
 
+SEED_CHAT = (
+    " Every prompt must be a long-form request: 2 to 5 paragraphs of context (up to "
+    "6,000 characters), pasted draft, notes or email thread included where the request "
+    "refers to it, and an answer of 800 to 2,500 words is expected. Ask for a proposal, "
+    "an article, a report, a professional email, an edit or rewrite of the pasted text, "
+    "a comparison or an explanation; no tools and no JSON."
+)
+SEED_REASONING = (
+    " Every prompt must need multi-step reasoning to answer: a math word problem, a "
+    "logic puzzle, constraint scheduling, an estimate with arithmetic, or a plan with "
+    "dependencies and deadlines. State every number and constraint in the prompt, ask "
+    "for the steps and the final answer, and expect 500 to 1,500 words. No tools and "
+    "no JSON."
+)
+
+
 def load_seeds(group: str) -> list[dict]:
-    """Parse seeds/<group>.txt: 'id: description [tools] [schema] [lang=xx]' per line."""
+    """Parse seeds/<group>.txt: 'id: description [tools] [schema] [chat]
+    [reasoning] [lang=xx]' per line."""
     path = SEEDS_DIR / f"{group}.txt"
     seeds = []
     for line in path.read_text(encoding="utf-8").splitlines():
@@ -727,8 +746,19 @@ def load_seeds(group: str) -> list[dict]:
         desc = re.sub(r"\s*\[[^\]]+\]", "", desc).strip()
         lang = next((t.split("=", 1)[1] for t in tags if t.startswith("lang=")), None)
         seeds.append({"id": sid.strip(), "desc": desc, "tools": "tools" in tags,
-                      "schema": "schema" in tags, "lang": lang, "group": group})
+                      "schema": "schema" in tags, "chat": "chat" in tags,
+                      "reasoning": "reasoning" in tags, "lang": lang, "group": group})
     return seeds
+
+
+def seed_effort(seed: dict) -> str | None:
+    """The effort a tagged seed's answers use: reasoning at max, long-form chat
+    at medium; other seeds keep the sampled effort mix."""
+    if seed.get("reasoning"):
+        return "max"
+    if seed.get("chat"):
+        return "medium"
+    return None
 
 
 def _parse_json_array(text: str):
@@ -784,8 +814,10 @@ def _normalize_response_format(rf) -> dict | None:
 
 def seed_one(seed: dict, args, prof: dict, cache_dir: Path) -> dict:
     n = args.prompts_per_seed
-    system = (SEED_SYSTEM.format(n=n) + (SEED_TOOLS.format() if seed["tools"] else "")
-              + (SEED_SCHEMA.format() if seed["schema"] else ""))
+    system = (SEED_SYSTEM.format(n=n) + (SEED_TOOLS.format() if seed.get("tools") else "")
+              + (SEED_SCHEMA.format() if seed.get("schema") else "")
+              + (SEED_CHAT.format() if seed.get("chat") else "")
+              + (SEED_REASONING.format() if seed.get("reasoning") else ""))
     user_msg = f"Topic: {seed['desc']}."
     if seed["lang"]:
         user_msg += f" Write every request in the language with code {seed['lang']}."
@@ -866,13 +898,18 @@ def do_seed(out: Path, args) -> int:
                     row["tools"] = pr["tools"]
                 if pr.get("response_format"):
                     row["response_format"] = pr["response_format"]
+                effort = seed_effort(sd)
+                if effort:
+                    row["effort"] = effort
                 rows.append(row)
     write_jsonl(out / "seed_prompts.jsonl", rows)
     by = {g: sum(1 for r in rows if r["source"] == f"seed-{g}") for g in SEED_GROUPS}
     tools = sum(1 for r in rows if r.get("tools"))
     schema = sum(1 for r in rows if r.get("response_format"))
+    fixed = sum(1 for r in rows if r.get("effort"))
     print(f"seed: {len(rows)} prompts from {len(seeds)} seeds ({by}, {tools} with tools, "
-          f"{schema} with response_format) -> {out / 'seed_prompts.jsonl'}", flush=True)
+          f"{schema} with response_format, {fixed} at fixed effort) -> "
+          f"{out / 'seed_prompts.jsonl'}", flush=True)
     for f in failed:
         print(f"  seed failed: {f}", file=sys.stderr)
     return 1 if len(failed) > len(seeds) // 4 else 0

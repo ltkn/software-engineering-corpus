@@ -22,16 +22,22 @@ def main() -> int:
     # Seeds: [tools], [schema] and [lang] tags load of every list, apart from the text.
     all_seeds = {g: prep.load_seeds(g) for g in prep.SEED_GROUPS}
     generic = all_seeds["generic"]
+    broad = all_seeds["broad"]
     assert any(s["tools"] for s in generic) and any(s["schema"] for s in generic)
     assert any(s["tools"] and s["schema"] for s in generic), "a combined tools + schema seed"
     assert any(s["schema"] and s["lang"] == "fr" for s in all_seeds["legal"])
     assert any(s["tools"] and s["lang"] == "fr" for s in all_seeds["legal"])
+    assert any(s["chat"] for s in broad) and any(s["reasoning"] for s in broad)
+    assert not any(s["chat"] and s["tools"] for s in broad)
+    assert prep.seed_effort({"reasoning": True}) == "max"
+    assert prep.seed_effort({"chat": True}) == "medium"
+    assert prep.seed_effort({"tools": True}) is None
     ids = [s["id"] for g in all_seeds.values() for s in g]
     assert len(ids) == len(set(ids)), "seed ids repeat"
     for g, seeds in all_seeds.items():
         for s in seeds:
             assert s["desc"] and "[" not in s["desc"], s
-    print("ok   [tools], [schema] and [lang] seeds load from every list")
+    print("ok   [tools], [schema], [chat], [reasoning] and [lang] seeds load")
 
     # response_format: normalized to the OpenAI structured outputs shape.
     rf = prep._normalize_response_format({"type": "json_schema", "json_schema": {
@@ -164,9 +170,29 @@ def main() -> int:
             assert rec["prompts"] and len(rec["prompts"][0]["tools"]) == 1, rec
             assert rec["prompts"][0]["response_format"]["json_schema"]["name"] == "issue_summary"
             assert "response_format" in seen["payload"]["messages"][0]["content"]
+            assert prep.SEED_CHAT not in seen["payload"]["messages"][0]["content"]
+
+            # a [chat] seed asks for long-form writing, a [reasoning] seed for a multi-step problem
+            seed = {"id": "c", "desc": "x", "tools": False, "schema": False, "chat": True,
+                    "reasoning": False, "lang": None, "group": "broad"}
+            reply = json.dumps([{"prompt": "Rewrite the attached draft email."}])
+            prep.chat = fake_chat
+            rec = prep.seed_one(seed, args, {"thinking_off": {"enable_thinking": False}},
+                                Path(td))
+            assert rec["prompts"] and rec["prompts"][0]["prompt"] == "Rewrite the attached draft email."
+            assert prep.SEED_CHAT in seen["payload"]["messages"][0]["content"]
+            assert prep.SEED_REASONING not in seen["payload"]["messages"][0]["content"]
+            seed = {"id": "r", "desc": "x", "tools": False, "schema": False, "chat": False,
+                    "reasoning": True, "lang": None, "group": "broad"}
+            reply = json.dumps([{"prompt": "How many boxes fit in the truck?"}])
+            rec = prep.seed_one(seed, args, {"thinking_off": {"enable_thinking": False}},
+                                Path(td))
+            assert rec["prompts"], rec
+            assert prep.SEED_REASONING in seen["payload"]["messages"][0]["content"]
+            assert prep.SEED_CHAT not in seen["payload"]["messages"][0]["content"]
     finally:
         prep.chat = old_chat
-    print("ok   seed_one writes tools and response_format into the prompt record")
+    print("ok   seed_one writes tools, response_format and chat/reasoning prompts")
 
     # do_render: the instruction is rendered before the JSON answer (stubbed
     # renderer and tokenizer, so no transformers is needed).

@@ -42,7 +42,9 @@ Security is cross-cutting: `11` (@PreAuthorize, ownership, JWT, CSRF/CORS), `12`
 
 French law is the second domain: `49-droit-francais` (task-first prompts in French), `seeds/legal.txt`, and real and fictional decisions analysed with the prompts in `legal/prompts/` make the `legal` group, 15% of the default mix. Real decisions are local exports and never enter the repository.
 
-Live transit is the task-first domain `50-transit-gtfs`: static GTFS timetables merged with a protobuf real-time feed into a departure board, platform resolution from assigned stops, delay propagation and cancellation, service alerts, feed polling and staleness, and the board's own data model. The platform patterns (tenant-scoped authorization, host-bound security chains, CSRF token transport, column grants and RLS, structured tasks), the embedded patterns (bounded event delivery, config-to-Rust generation, signed OTA and rollback, provisioning) and the LLM analysis patterns are spread over `06`, `07`, `11`, `12`, `16`, `17`, `18`, `35`, `36` and `48`.
+Live transit is the task-first domain `50-transit-gtfs`: static GTFS timetables merged with a protobuf real-time feed into a departure board, platform resolution from assigned stops, delay propagation and cancellation, service alerts, feed polling and staleness, and the board's own data model. The platform patterns (tenant-scoped authorization, host-bound security chains, CSRF token transport, column grants and RLS, structured tasks), the embedded patterns (bounded event delivery, config-to-Rust generation, signed OTA and rollback, provisioning), the tax-engine patterns (share matching, tax-year computation, golden and differential tests, exact decimals) and the LLM analysis patterns are spread over `06`, `07`, `10`, `11`, `12`, `16`, `17`, `18`, `23`, `35`, `36` and `48`.
+
+Long-form chat and multi-step reasoning are synthetic too, like tool calls: `[chat]` and `[reasoning]` seeds in `seeds/broad.txt` ask the seed model for those prompts, `seed` pins their answers to medium and max effort, and `generate` → `render` produce the answers in the source model's chat template.
 
 Weights (default): ~65–70% stack, ~20% thinking (01–05), ~10% finance+anchor. The security band (06–09 plus 31) holds 18%, with `31` funded inside the band: 06 3.5, 07 5.0, 08 3.5, 09 3.0, 31 3.0. A weight scales how many answers a file's prompts get; the generation budget sets the volume. Block counts and weights live in `manifest.json`.
 
@@ -68,7 +70,7 @@ Weights (default): ~65–70% stack, ~20% thinking (01–05), ~10% finance+anchor
 ├── agent_tasks/   # 44 coding-agent tasks and their Docker sandbox images
 ├── eval/          # independent written heldouts: SE, Spring, Vue, Rust/embedded and ESP32/mesh
 ├── models/        # one profile per model: architecture, official repo, request and template settings
-├── manifest.json  # blocks and sampling shares per corpus file (2,293 blocks)
+├── manifest.json  # blocks and sampling shares per corpus file (2,298 blocks)
 ├── OQH.md         # oQh v2 pipeline: setup, calibration, run, options, troubleshooting
 ├── PREP_PLAN.md   # design of the on-policy calibration data
 ├── SPEC.md        # agreed scope per file

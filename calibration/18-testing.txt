@@ -387,3 +387,17 @@ What to test: A prompt, prompt version and schema version in an LLM analysis pip
 Minimal example: a set of decisions with human-checked answers per topic and a script that runs the current prompt and schema version at fixed settings, then reports agreement per version; a new version is scored on the same set, never on a fresh sample.
 Why this level: a change to a prompt or a schema silently moves the metric; a frozen set and a version column make a result reproducible and comparable.
 Verification: re-running the same version and set reproduces the score, and a stored failed attempt keeps its error text and is counted in the report.
+
+---
+
+What to test: A ported calculation engine against its upstream reference on generated inputs.
+Minimal example: generate 10,000 trade sequences with a fixed seed (dates across tax years, buys and sells, same-day and 30-day cases), run both implementations, and compare the per-disposal output and the total to the penny; a mismatch prints the input sequence and both values.
+Why this level: hand-written examples cover the legal edges while a differential run covers the arithmetic space; comparing an implementation with itself proves nothing.
+Verification: the differential suite passes; a seeded run reproduces the same 10,000 cases; a deliberately altered rounding rule makes it fail.
+
+---
+
+What to test: A golden fixture set of real broker statements and their expected tax outputs.
+Minimal example: store each statement file with a hash and the expected output (one line per disposal and the summary) as a checked-in fixture; the test parses the statement, runs the engine, and diffs the output; a new fixture names its source and gets a hand check of its first case.
+Why this level: statement formats drift and real files carry shapes a generator will never produce; a hash stops a silent edit to the fixture.
+Verification: a fixture copied from a real statement passes with its expected output; editing one figure fails with the field name.

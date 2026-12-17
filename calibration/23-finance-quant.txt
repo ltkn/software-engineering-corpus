@@ -253,3 +253,19 @@ Micro-example: a disposal on 5 April 2025 falls in tax year 2024, a disposal on 
 Assumption: year identifier is the calendar year the period begins in; residency splits the same cutover per person; the history window is a stated input, not an inferred one.
 Misuse cost: calendar-year grouping that moves April gains a year early, or truncating missing prices and presenting a partial gain as final.
 Verification: 5 April versus 6 April fixtures assert adjacent years, and an over-window request asserts the named exception with no partial result returned.
+
+---
+
+Concept: Realized gains on shares are matched in a fixed order before any pool is touched.
+Micro-example: Sell 100 shares on 12 May: first match acquisitions on the same day, then acquisitions in the next 30 days (bed and breakfast), then the Section 104 pool of all earlier acquisitions; only the unmatched remainder leaves the pool at average cost.
+Assumption: an individual within the charge to capital gains tax, and both sides are the same beneficial owner's holdings.
+Misuse cost: one average cost over all holdings ignores the same-day and 30-day rules, changing the gain and the allowable cost, and a repurchase just after a sale can turn a disposal into a wash.
+Verification: a share-matching fixture with a same-day leg, a 30-day leg and a pool leg, hand-computed gains, and an assertion per leg.
+
+---
+
+Concept: Tax is computed per tax year and per disposal, not on the sum of trades.
+Micro-example: Each disposal is proceeds minus allowable cost, the annual exempt amount is allocated across the year's gains, and the remaining gain is taxed at the band split of that year's income; a loss is carried forward against the first future gains, never against income.
+Assumption: the tax year runs 6 April to 5 April, income and gains are separate, and rates and bands are those in force at the disposal date.
+Misuse cost: applying the current year's rates and bands to older years, or deducting a loss before the annual exempt amount, misstates the liability.
+Verification: golden tax-year cases with income, gains, losses and the band split, each expected line stated in pennies.
