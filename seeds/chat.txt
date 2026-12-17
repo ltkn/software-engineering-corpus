@@ -6,3 +6,8 @@ chat-article: an article or explainer for a technical or general audience, built
 chat-email-thread: a professional email reply inside a long pasted thread that resolves a conflict or negotiates a deadline [chat]
 chat-edit-rewrite: editing a 1,500-word pasted draft for structure, tone and concision without changing its facts [chat]
 chat-compare-options: a 1,200-word comparison of three pasted options or vendors against stated needs, with a recommendation [chat]
+chat-report-brief: a one-page brief with recommendations from a long pasted report, and a 300-word version [chat]
+chat-minutes: meeting minutes from rough notes, with decisions, owners and dates [chat]
+chat-review-message: a careful performance review message for a colleague, from pasted notes [chat]
+chat-memo-policy: a short internal policy memo with a rule, a reason and an example [chat]
+chat-docs-rewrite: turning pasted rough notes into a clear how-to page with steps and examples [chat]

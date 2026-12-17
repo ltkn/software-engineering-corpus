@@ -229,3 +229,15 @@ Acceptance: window 1024 samples with a Hann window, run an FFT, take the peak bi
 Goal: Filter a noisy gas-sensor stream without delaying an alarm.
 Context: a sensor is sampled at 10 Hz with single-sample spikes, and an alarm must react within one second.
 Acceptance: a median of the last five samples removes a single-sample spike, a moving average smooths the rest, and the filter adds no more than its stated delay; a test with one spike and one step.
+
+---
+
+Goal: Keep a temperature and humidity reading accurate when the MCU warms its own enclosure.
+Context: A SHT45 sits inside a small plastic case next to an ESP32-C6, and the radio keeps the board 2 to 3 degrees above ambient. The first calibration run used a single offset for every board and the readings stayed high in the field. The sensor supports a low-noise mode and a heater that the app never turns off. The device reports every ten minutes and sleeps between reports.
+Acceptance: sample with the heater disabled, apply a per-board offset measured at two temperatures, low-pass filter the humidity, report the sensor status so a bad CRC is dropped, and test against a reference thermometer at three points; record the self-heating at the rated radio duty cycle.
+
+---
+
+Goal: Fit a keyword spotter into the RAM and latency budget of an ESP32-S3.
+Context: A TFLite Micro model takes 180 kB of arena and 140 milliseconds per inference on the S3 at 240 MHz. The audio task needs a 30 millisecond frame every 20 milliseconds, so the current model misses frames and the interpreter is re-created on every call. The model is float32 and the microphone sends 16 kHz mono audio. The device also runs a Matter stack, which leaves only 220 kB of heap for this task.
+Acceptance: convert the model to int8 with a representative dataset, measure the arena size on the target, reuse the interpreter and the tensor arena, keep the frame pipeline at the required rate, and report the model size, the arena and the worst-case latency; a test with a recorded clip and the expected label.

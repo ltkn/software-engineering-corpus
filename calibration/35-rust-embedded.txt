@@ -264,3 +264,15 @@ Acceptance: the bus is created once and each driver receives a handle carrying t
 Goal: Recover from a torn write during first-boot provisioning.
 Context: a device stores a server address and credentials in flash, and power can fail between two writes.
 Acceptance: one versioned record holds both values with a checksum; boot verifies the checksum, fails closed on a partial record, and starts the authenticated provisioning path without opening an unauthenticated access point; a test replays a torn record.
+
+---
+
+Goal: Read a sensor over I2C on an embassy firmware without hanging when the bus is stuck.
+Context: The sensor sits on a shared bus with an accelerometer, and a boot-time probe leaves the bus low after a reset. The async read awaits forever because no timeout wraps the transaction, and the watchdog only runs on a timer thread that is disabled in this build. The device is remote and has to return to normal without a physical reset, and the bus can stay low for seconds after a brown-out. A single bad read must not stop the other sensor.
+Acceptance: wrap every transaction in a timeout, read the sensor id before trusting data, attempt a bus recovery of nine clock pulses and a stop after a timeout, report the error through defmt, and add a host test with a mock bus that returns an error once.
+
+---
+
+Goal: Share a fixed-capacity queue between an interrupt and a task in a no_std firmware.
+Context: An interrupt handler receives bytes from a UART at 115200 baud and a task parses frames. A static mut array and an atomic flag are used today, and the parser occasionally reads a half-written length byte. The firmware forbids unsafe outside the thin HAL boundary and the queue capacity must be known at compile time. The interrupt must never block, and a full queue has to be reported rather than overwrite the oldest frame.
+Acceptance: a SPSC queue with a const generic capacity over UnsafeCell in one audited module, a try_push that reports full, a try_pop that returns Option, and a host test with two threads and an interrupt-like producer; no allocation and no blocking in the handler.

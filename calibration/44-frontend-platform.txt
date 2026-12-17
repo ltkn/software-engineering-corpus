@@ -175,3 +175,15 @@ Acceptance: checking plugin compatibility, the rolldown-vite package on Vite 7 a
 Goal: Make navigation to the product page feel instant with speculation rules.
 Context: A multi-page shop. Analytics show 60% of users on a listing page click one of the first three products.
 Acceptance: speculation rules for prefetch versus prerender, eagerness settings, excluding URLs with side effects (add to cart, logout), handling analytics in prerendered pages, browser support (progressive enhancement), and measuring the effect on LCP.
+
+---
+
+Goal: Stop a layout shift when a web font and a hero image load late.
+Context: The marketing page uses a custom font with a swap descriptor and a hero image without dimensions. The font changes the line height when it arrives and the image pushes the article down, so the largest contentful paint moves and the cumulative layout shift is above 0.1 on a slow connection. The rest of the page is static and no JavaScript is required for the content. The analytics tag is loaded after the hero.
+Acceptance: preload the font and add a size-adjusted fallback face, give the image width and height attributes and an aspect-ratio rule, reserve the space before load, and test with a throttled connection; keep the hero image eager and the below-fold images lazy.
+
+---
+
+Goal: Replace a fragile media-query layout with container queries.
+Context: A card component changes its layout by the viewport width, so the same card packed inside a narrow sidebar renders as if it were full width. The card is used in three grids and the breakpoint list is copied in two stylesheets. The browser support for container queries is current, and the project already uses cascade layers for its base styles. The sidebar can be collapsed by the user without a page reload.
+Acceptance: give the wrapper a named container and size the card by its own inline size, keep the viewport queries only for the page grid, put the card rules in a named cascade layer, and add a visual test at two container widths; check the layout in the narrow sidebar.

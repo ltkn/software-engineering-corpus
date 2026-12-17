@@ -158,3 +158,15 @@ Acceptance: per-field TTL commands (supported by Valkey 9 and recent Redis), set
 Goal: Upgrade our Garage cluster from 1.x to 2.x.
 Context: Three nodes, about 6 TB. Our automation calls the admin API v1 with a single admin token. garage.toml still uses replication_mode.
 Acceptance: replacing replication_mode with replication_factor, why all nodes must be upgraded together (incompatible internal RPC) and the short downtime that implies, a metadata snapshot or backup first, moving automation to admin API v2 with scoped admin tokens instead of a master token, and post-upgrade checks.
+
+---
+
+Goal: Keep a distributed lock from being released by a worker that lost it.
+Context: A worker acquires a Redis lock with a TTL, then runs a long job. The TTL expires while the first worker is paused, a second worker takes the lock, and the first finishes and deletes the second's lock because it deletes by key only. The data store is Valkey 9 and the lock is a string key with a random token. A slow job can run for longer than the TTL, and the next run starts while the last one is still alive.
+Acceptance: release with a compare-and-delete Lua script on the token, renew with a watchdog only while the job runs, use a fencing token when the write must be linearizable, and test with an expired TTL and two workers; check that the stale worker's release does not delete the new lock.
+
+---
+
+Goal: Make an upload to object storage resumable after a dropped connection.
+Context: A client uploads a large file through a multipart API to a Garage bucket behind a proxy. A connection drops at 80 percent, the client starts again from zero, and two abandoned part sets stay billed until the lifecycle rule removes them. The bucket has a lifecycle rule for incomplete uploads but the shortest supported age is one day. The client runs on a laptop that changes networks between attempts.
+Acceptance: list the parts for the upload id and resume from the last complete part, abort the upload on give-up, keep part sizes within the minimum, and sign each request with a short-lived URL; a test with a fault-injecting proxy that drops after two parts.

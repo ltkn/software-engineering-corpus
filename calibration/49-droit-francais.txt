@@ -217,3 +217,51 @@ Acceptance: un objet JSON aux champs fixes, les montants en euros et les délais
 Goal: Trier dans un lot de décisions celles qui portent sur un thème et celles qui ne font que le mentionner.
 Context: un tag de thème est bruité : des affaires de divorce classées en succession, des ordonnances de radiation.
 Acceptance: lire le dispositif et les prétentions, écarter les décisions purement procédurales, justifier chaque inclusion et exclusion, et un test avec une décision de divorce mal classée et une ordonnance de radiation.
+
+---
+
+Goal: Expliquer à un client ce que change un PACS dans la succession de son partenaire décédé.
+Context: Le couple est pacsé depuis 2018, sans testament, et le défunt laisse un enfant d'une première union et un appartement en indivision avec sa sœur. Le client demande s'il a des droits sur le logement, sur les meubles et sur la moitié du compte joint, et il craint que l'enfant lui demande de partir avant la fin du mois. Le bail est au nom du défunt et le PACS n'a pas été rompu.
+Acceptance: les droits du partenaire survivant en l'absence de testament (aucun droit légal dans la succession, sauf le logement et quelques meubles), l'indivision avec l'enfant, la distinction entre propriété et droit temporaire au logement, l'ordre des héritiers et les démarches dans les six mois, ainsi que le sort de la moitié du compte joint réputée commune sauf preuve contraire.
+
+---
+
+Goal: Calculer les droits de succession à payer par deux enfants après le décès de leur mère.
+Context: La défunte laisse un actif de 520 000 euros, des dettes de 12 000 euros et une assurance-vie de 150 000 euros avec une clause bénéficiaire au profit des deux enfants. Elle avait donné 60 000 euros à l'aîné il y a huit ans, en avancement de part successorale, et aucun autre don n'a été déclaré. Les deux enfants sont majeurs et aucun n'est handicapé.
+Acceptance: la réunion fictive des donations, le calcul de la quotité disponible et de la réserve, l'abattement de 100 000 euros par enfant et le barème par tranches en ligne directe, la fiscalité de l'assurance-vie selon l'âge du souscripteur et la date des primes, et le montant à payer par chaque enfant après imputation de la donation.
+
+---
+
+Goal: Dire quelle loi s'applique à la succession d'un défunt qui possédait un appartement en France et vivait au Portugal.
+Context: Le défunt, de nationalité française, résidait au Portugal depuis six ans, y avait sa résidence habituelle, et n'avait pas choisi de loi applicable dans un testament. Il laisse une épouse portugaise et deux enfants français, un appartement à Porto et un studio à Lyon, et un compte bancaire dans les deux pays. Les héritiers se demandent devant quelle juridiction agir et si le règlement européen s'applique.
+Acceptance: la résidence habituelle comme critère principal du règlement européen des successions, la possibilité de choisir la loi de sa nationalité, la réserve héréditaire et les droits du conjoint, la compétence du notaire et du juge français pour l'immeuble situé en France, et les démarches pratiques pour le notaire.
+
+---
+
+Goal: Qualifier des violences commises avec une arme devant un groupe de personnes et expliquer la peine encourue.
+Context: Un homme frappe un voisin avec un bâton, devant une dizaine de personnes rassemblées, alors que la victime est âgée de 78 ans. La victime s'en sort avec huit jours d'ITT et une incapacité de travail de trois semaines. L'auteur n'a jamais été condamné et reconnaît les faits en garde à vue. Le parquet envisage une comparution immédiate.
+Acceptance: la qualification de violences volontaires aggravées par trois circonstances (arme, réunion, vulnérabilité), la peine encourue et la comparution immédiate, l'ITT et son effet sur la qualification, la partie civile et l'indemnisation, et les alternatives à la détention que le juge peut prononcer.
+
+---
+
+Goal: Expliquer à une mère les démarches après une agression sexuelle subie par sa fille de treize ans.
+Context: Les faits se sont produits il y a deux ans chez un voisin, et la fille n'en a parlé qu'il y a une semaine. La mère veut savoir si une plainte est encore possible, qui va l'examiner, et ce que risque l'auteur, qui nie les faits. La famille a gardé des messages et un vêtement. Le parquet n'a pas encore été saisi.
+Acceptance: la qualification d'agression sexuelle sur mineur de quinze ans, les peines encourues, les règles de prescription applicables aux crimes sexuels sur mineur, le rôle du médecin légiste et de l'unité spécialisée, le signalement au procureur et la personne de confiance, et la protection de l'enfant pendant la procédure.
+
+---
+
+Goal: Dire si un homme qui a frappé un agresseur peut invoquer la légitime défense.
+Context: Un homme sort de sa voiture, reçoit deux coups de poing, saisit une barre de fer et frappe son agresseur qui recule. L'agresseur se blesse au crâne et porte plainte. Un témoin dit que l'agresseur s'est arrêté après le premier coup et n'a plus frappé. Le client demande ce qu'il doit dire en audition et s'il peut être condamné.
+Acceptance: les conditions de la légitime défense (attaque actuelle et injuste, riposte nécessaire et proportionnée), l'appréciation de la disproportion et du recul de l'agresseur, la charge de la preuve, la distinction entre légitime défense et défense de soi-même, et la stratégie d'audition et de preuve.
+
+---
+
+Goal: Aider un salarié à constituer un dossier de harcèlement moral et expliquer ses recours.
+Context: Le salarié reçoit des messages de son responsable sur ses horaires et ses pauses, est privé de réunions, et a été mis à l'écart après avoir parlé de la situation. Il a consulté le médecin du travail, qui a écrit que son état était en lien avec le travail. Il a conservé des captures et deux témoins sont prêts à écrire. Aucune sanction disciplinaire n'a été prononcée.
+Acceptance: les éléments constitutifs du harcèlement moral, la charge de la preuve et le rôle des témoins, la saisine des prud'hommes et le délai, la nullité du licenciement et les dommages-intérêts, la protection du lanceur d'alerte, et les précautions pour conserver les preuves.
+
+---
+
+Goal: Dire à une victime ce qui se passe après une plainte, entre le classement sans suite et le procès.
+Context: Une victime a déposé plainte pour des violences légères et reçoit une lettre du parquet lui indiquant qu'une médiation est proposée. Elle ne comprend pas pourquoi l'affaire n'est pas jugée et craint que l'auteur ne soit jamais condamné. Le délai de prescription de l'action publique pour ce délit est de six ans. Elle veut savoir si elle peut se constituer partie civile et demander des dommages.
+Acceptance: la décision du parquet (classement sans suite, alternative aux poursuites, poursuite), ses voies de recours, la constitution de partie civile et l'ordre des étapes, le délai de prescription, et ce que change une médiation sur la plainte et sur une future action.

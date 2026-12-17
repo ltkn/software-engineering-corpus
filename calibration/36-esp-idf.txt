@@ -316,3 +316,15 @@ Acceptance: write a schema version key in the namespace, read and migrate or fal
 Goal: Process Wi-Fi CSI samples without blocking the Wi-Fi task.
 Context: an ESP32-C6 delivers CSI callbacks at a high rate; motion detection, LED control and an MQTT publish share the CPU.
 Acceptance: copy each buffer into a fixed-size queue from the callback, run the FFT and the decision on a lower-priority task, drop the oldest when full, and publish a rate-limited presence event; a test replays a recorded CSI buffer.
+
+---
+
+Goal: Stop a Wi-Fi reconnect loop that resets the device under load.
+Context: A device runs a web server and a sensor task, and the Wi-Fi driver retries a lost link. When the access point disappears, the app task reconnects in a tight loop and the watchdog trips, resetting the board and losing the buffer of readings. The access point is restored hours later and the device should come back without a person on site. The sensor readings can wait, but the configuration and the time must survive the reconnect.
+Acceptance: separate the reconnect attempt into a timer with backoff and jitter, keep the sensor task independent of the link, stop any writes that need the network, and let the task watchdog see a real heartbeat only after a full loop; a test that drops the link for ten minutes and counts reconnects.
+
+---
+
+Goal: Store a device setting safely when a power cut can occur during the write.
+Context: The firmware writes the calibration offset to NVS when the user finishes a calibration, and a field report says the value sometimes reverts after a power cut. The offset is written to two keys in different namespaces, and the reader takes the first key it finds. A partition-table change in the last release moved the NVS partition and the device had to be re-provisioned. The app reads the offset at boot before the sensor task starts.
+Acceptance: write one versioned record with a checksum, commit both fields in one namespace, fall back to the default on a bad checksum, pin the partition layout in the board configuration, and add a test that replays a write cut in the middle.

@@ -197,3 +197,15 @@ Acceptance: why GCC 15's default of C23 makes bool, true and false keywords, the
 Goal: Fix the configure step that fails after upgrading to CMake 4.
 Context: CMake Error: Compatibility with CMake < 3.5 has been removed from CMake. The error comes from three vendored dependencies with old cmake_minimum_required lines.
 Acceptance: why CMake 4 removed the old compatibility, the temporary policy-version override that unblocks the build, updating or patching the dependencies' minimum version properly, and pinning the CMake version in CI.
+
+---
+
+Goal: Fix a use-after-free in a callback that stores a string_view.
+Context: A C++20 HTTP handler builds a temporary string, passes a string_view to a worker, and returns the response immediately. Under address and undefined-behavior sanitizers the worker reads freed memory only when the response is large enough to reallocate. The worker is a thread pool that runs the job after the handler's stack frame is gone, and the sanitizer report points at the callback rather than the handler. The handler is in a hot path and copies are measured.
+Acceptance: store an owning std::string in the job, pass a span only to synchronous code, enable ASan and UBSan in the test target, and add a test with a large body that forces a reallocation; the sanitizer report should name the callback line.
+
+---
+
+Goal: Call a C library safely from C++ code that can throw across the boundary.
+Context: A wrapper calls a C function that invokes a C++ callback, and the callback throws on a parse error. The exception unwinds through C frames compiled without unwind tables, so the program aborts instead of returning an error code. The library also keeps a pointer to the callback state after it returns, and the current code stores that state on the stack. The C side is compiled as C11 with no exceptions.
+Acceptance: write an extern "C" trampoline that catches every exception and returns an error code, keep the callback state in a structure the library owns, document the lifetime in a comment, and add a test that triggers the parse error; compile the C target with -fno-exceptions.

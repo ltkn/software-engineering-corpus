@@ -158,3 +158,15 @@ Acceptance: an AGENTS.md with build and test commands that actually work, code c
 Goal: Write the security advisory for the invoice download authorization fix.
 Context: GET /orders/{id}/invoice did not check ownership in versions 4.0.0 to 4.1.2; fixed in 4.1.3. A customer reported it; no evidence of exploitation so far. We publish advisories on GitHub and request a CVE.
 Acceptance: an advisory with summary, affected and fixed versions, severity with a CVSS vector and its rationale, impact, workarounds, credit to the reporter, and timeline; plus a note on when this would also trigger a regulatory report (for example under the EU Cyber Resilience Act if actively exploited).
+
+---
+
+Goal: Write a migration guide for a breaking API change that a client can follow.
+Context: The next release removes a deprecated endpoint and changes a field from a string to an object. The changelog entry is one line, and two internal clients still call the old path. The guide is for developers who have the old code open and need to know what happens when they do nothing. The old endpoint returns 410 after the release, and the new one has a different response shape.
+Acceptance: start with the symptom and the error, show the old and the new request and response, list the steps in order, say how long the old path keeps working and what the fallback is, and link the changelog and the version; a reader should find every step they need without asking.
+
+---
+
+Goal: Write a runbook for an incident that a new on-call engineer can use at 3am.
+Context: The service has no runbook for a queue that grows without draining. The first responder knows the alert and the dashboard, not the architecture, and the escalation path is a name in a document. The incident last month was resolved by one command after forty minutes of reading code. The queue is shared with the billing job, so a wrong action delays invoices.
+Acceptance: lead with the alert and the customer impact, name the one dashboard and the two metrics that confirm the problem, give the diagnosis steps and the exact commands with their expected output, name the rollback and the escalation, and end with the follow-up actions; a dry run with an engineer who has not seen the service.

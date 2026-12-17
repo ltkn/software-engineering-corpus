@@ -68,9 +68,9 @@ Weights (default): ~65–70% stack, ~20% thinking (01–05), ~10% finance+anchor
 ├── seeds/         # generic.txt, broad.txt, legal.txt, tools.txt, chat.txt, reasoning.txt, general.txt: seed lists the model writes prompts from
 ├── legal/         # French law: analysis prompts, fictional cases, LibreJustice searches
 ├── agent_tasks/   # 51 coding-agent tasks and their Docker sandbox images
-├── eval/          # independent written heldouts: SE, Spring, Vue, Rust/embedded, ESP32/mesh, transit, reasoning
+├── eval/          # independent written heldouts: SE, Spring, Vue, Rust/embedded, ESP32/mesh, transit, reasoning, general
 ├── models/        # one profile per model: architecture, official repo, request and template settings
-├── manifest.json  # blocks and sampling shares per corpus file (2,298 blocks)
+├── manifest.json  # blocks and sampling shares per corpus file (2,342 blocks)
 ├── OQH.md         # oQh v2 pipeline: setup, calibration, run, options, troubleshooting
 ├── PREP_PLAN.md   # design of the on-policy calibration data
 ├── SPEC.md        # agreed scope per file

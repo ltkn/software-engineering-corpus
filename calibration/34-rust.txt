@@ -260,3 +260,15 @@ Acceptance: a thiserror-style enum, a source chain, no stringly-typed errors, wh
 Goal: Wrap a small C sensor library in a safe Rust API.
 Context: The C API has init, read, close and returns a negative error code; the device is not thread-safe. The Rust wrapper should own the handle and close it on drop.
 Acceptance: the opaque handle and lifetime, null checks, converting errno/return codes, Send/Sync bounds, a Drop implementation, panic safety across FFI, and a test against a mocked C backend.
+
+---
+
+Goal: Cancel a background request when the client disconnects without leaving a partial write.
+Context: A job worker reads a message from a channel, sends an HTTP request with reqwest, and writes the result to a file. When the caller drops the future, the file stays open and half written, and the next retry appends a second copy. The worker would rather drop the work than commit a partial result, and the shutdown path can arrive at any await point in the request. The channel carries a permit that the worker holds until the write is complete.
+Acceptance: write to a temporary file and rename it only after the response is complete, select between the request and the shutdown token, and make the channel receive cancel-safe by holding the permit until the write ends; a test that cancels mid-response and asserts no visible file.
+
+---
+
+Goal: Wrap a C library that returns an owned pointer in a safe Rust type.
+Context: The C API allocates a context, returns a pointer, and frees it with a separate call that may be invoked only once. A wrapper that stores the pointer in a struct and frees it in Drop must be Send where the C library is thread-safe, and must not panic across the FFI boundary when a callback runs. The current code calls into C from two threads, and a double free appears under load because one wrapper was cloned by a derive.
+Acceptance: put the raw pointer in a non-Copy wrapper with Drop, mark it Send only when the library guarantees it, wrap callbacks in catch_unwind, and document each unsafe block with the invariant that keeps it sound; a Miri test for the borrow rules and a stress test with two threads.

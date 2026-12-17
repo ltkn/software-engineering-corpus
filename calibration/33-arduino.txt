@@ -209,3 +209,15 @@ Acceptance: what runs on which side and why (real-time control on the MCU), Brid
 Goal: Connect an ESP32-C5 on the 5 GHz band with the Arduino core, falling back to 2.4 GHz.
 Context: Dual-band Wi-Fi 6 chip; the home router has separate 2.4 and 5 GHz networks with the same name. Arduino core 3.3 (based on ESP-IDF 5.5).
 Acceptance: a core version that supports the C5, how the sketch selects or prefers a band (from the core's Wi-Fi API documentation), behavior when 5 GHz is unavailable, checking the band and channel actually used, and power implications.
+
+---
+
+Goal: Move a battery-powered weather node from the Arduino-ESP32 2.x LEDC and ADC calls to the 3.x API.
+Context: The sketch dims a status LED with ledcSetup and ledcAttachPin, then reads a divider on an ADC pin with analogRead and assumes an 11 dB attenuation. After the core 3.x update the build fails on the old LEDC names, and the ADC returns a different range because the default attenuation changed. The board sleeps between samples and sends the readings over LoRa once a minute, so a wrong reading is not obvious until the first field download.
+Acceptance: replace the calls with ledcAttach and the new channel configuration, set the attenuation explicitly, keep the PWM frequency in a named constant, compare the old and new readings on the same input, and add a host test for the conversion function.
+
+---
+
+Goal: Read a doorbell button with a debounce state machine that never blocks the loop.
+Context: The sketch polls a button on a GPIO with a pull-up and wants a 30 ms debounce. The first version called delay(30), which stopped the sensor sampling and let the watchdog reset the board every few minutes. The button also bounces for up to 10 ms when released, and a loose wire produces a burst of edges, so a single timestamp comparison misses some presses. The board also drives a relay and reads a temperature sensor in the same loop.
+Acceptance: use millis and a small state machine with press and release timestamps, handle the millis wrap without a signed subtraction, keep the loop free of delay calls, and test with synthetic edge times including a bounce burst and a long press.

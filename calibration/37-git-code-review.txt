@@ -346,3 +346,15 @@ Investigation: Read both sides, check the route names and guard imports, then co
 Decisions: Keep both routes, preserve the order that matches the sidebar, and run the router type check; do not accept either side wholesale.
 Verification: `vue-tsc --noEmit` is clean, the route tests cover both paths, and a manual navigation to `/reports` and `/audit` resolves the right components.
 Outcome: Both routes are present with their guards; the merge is committed without a follow-up fix.
+
+---
+
+Goal: Review a pull request that rewrote history before merging.
+Context: The branch was rebased onto main after review, and the force push changed the commit hashes and the file split. The visible diff in the review tool still shows the old base, so a reviewer who reads only the open comments misses that one file was dropped and a migration was renumbered. The repository uses one linear history and squash merges, and the release train cuts from main every morning.
+Acceptance: compare the new branch against its merge base, check the migration numbers against the highest applied in production, re-read the files that appear in the old diff but not the new, and comment on the rewritten range rather than line by line; a scripted repo where one file was dropped.
+
+---
+
+Goal: Review a change that removes a column still read by an older release.
+Context: The pull request drops a column from a table and removes it from the entity in the same commit. The deploy runs a rolling update, so the previous version of the service reads the column for a few minutes after the migration, and the rollback path restores the old binary. The change has tests that pass on the new schema only, and the migration is the first one in a file with no down step.
+Acceptance: look for an expand-contract order, confirm the previous release can run without the column, check that a rollback does not need the data, and ask for a two-release plan; a review comment that names the release and the query that would fail.

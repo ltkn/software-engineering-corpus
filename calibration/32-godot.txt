@@ -240,3 +240,15 @@ Acceptance: one IK chain per leg with a target from a downward raycast, a pole o
 Goal: Find the source of a 30 ms frame spike in GDScript-heavy gameplay code.
 Context: Godot 4.6. The built-in profiler shows the spike in script time but not which function. Tracy profiler support for GDScript was added recently.
 Acceptance: what Tracy integration requires (including whether a custom engine build is needed), marking zones around suspicious code, reading the timeline, comparing with the built-in profiler and monitors, and confirming the fix.
+
+---
+
+Goal: Make a picked-up resource stack correctly in a top-down survival prototype.
+Context: The player walks over a berry bush and picks up one item at a time, and the inventory panel shows each stack as a slot. The item is a custom Resource loaded once from a .tres file, and two slots that point at the same instance change together when one stack grows, so the second pickup silently overwrites the first slot's count. The inventory emits item_changed when a stack changes, and the HUD listens to that signal and redraws the panel.
+Acceptance: duplicate the item resource when a stack is created or split, keep the stack limit on the duplicate, emit the signal only when the count actually changes, and add a headless test that picks up twice and checks that both stacks keep their own counts.
+
+---
+
+Goal: Migrate a save file from schema version 2 to 3 without losing a player's progress.
+Context: The version 2 save stores inventory slots as an array whose order is the slot index, while version 3 stores each slot as an object with an id and a count. A power cut last week left one save half-written, and the parser now starts from an empty dictionary instead of failing. The migration runs once on load, before the main menu reads the profile, and the player can close the game at any moment.
+Acceptance: write to a temporary file, flush it, then rename it over the old save; keep a .bak of the previous version until the new one parses; reject a truncated file and keep the backup; and test version 2 and version 3 fixtures plus a file cut in half.

@@ -6,3 +6,8 @@ everyday-explain: explaining an everyday thing or process in plain language
 general-advice: practical everyday advice: planning, home, travel, food
 common-misconceptions: questions that test a common misconception and explain why it is wrong
 short-message: short personal or administrative messages and replies
+general-science-everyday: everyday questions about how things work (weather, batteries, cooking)
+general-history-place: short questions about a place or a historical event
+general-animal-nature: questions about animals and plants in daily life
+general-language-usage: short questions about English usage, punctuation and word choice
+general-digital-life: practical questions about phones, Wi-Fi, passwords and backups

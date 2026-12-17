@@ -79,3 +79,15 @@ Acceptance: commit a recorded protobuf snapshot and the expected board rows, rep
 Goal: Keep the board honest when the real-time feed is stale.
 Context: The feed has not refreshed for ten minutes and the timetable is still valid.
 Acceptance: show the data's age, keep the last known times marked updated N min ago, fall back to the timetable with a scheduled source label, and never show more precision than the source; a test with a stale feed and with no feed.
+
+---
+
+Goal: Show a storm delay that hits six consecutive trains on one line.
+Context: A line has six trains in the next hour, and the real-time feed updates each trip with a delay that grows at every stop. A passenger checks the board from a phone while walking to the station and decides whether to run. The static timetable says 08:12, the first update says 08:20, and a later update changes only the last three stops because the train made up time after a signal. The feed also sends a skip for one stop where the train is too full to board.
+Acceptance: carry each trip's delay forward from the last updated stop, never apply one trip's delay to another trip on the same line, show the estimate and the scheduled time when they differ, and mark a trip whose update has a cancel relationship; a recorded feed with six trip updates and one skip.
+
+---
+
+Goal: Keep the board useful during a morning feed outage.
+Context: The real-time feed stops answering at 07:40 and the station board still shows the last estimates. A train was canceled at 07:35, and the old data still shows it as running while the next one is already boarding. The feed has a health endpoint but the client does not call it. The static timetable is valid for the whole day and the station has two platforms. The board is the only source of information for passengers at the stop.
+Acceptance: keep the last body with its fetch time, show the age and switch to the scheduled times after a stated limit, hide a stale platform rather than show it as current, and label the source of every row; a test with a feed that returns 503 for ten minutes and a cancellation just before the outage.

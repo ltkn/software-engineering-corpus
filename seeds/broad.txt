@@ -1,15 +1,15 @@
 # Broad seed list: non-coding tasks so rarely used experts still see data.
-# One seed per line: "id: description", optional tags [lang=xx] (chat, reasoning and tools seeds
-# have their own files: seeds/chat.txt, seeds/reasoning.txt, seeds/tools.txt).
+# One seed per line: "id: description", optional tags [chat] or [lang=xx].
+# (tool and schema seeds live in seeds/tools.txt; chat and reasoning seeds in their own files.)
 math-word: math word problems needing several steps of reasoning
 math-proof: short proofs and explanations of mathematical ideas
 logic-puzzles: logic puzzles, riddles and constraint problems
 science-explain: explaining a science concept at a chosen level
 history-society: questions about history, geography, politics and society
-summarize: summarizing a long pasted text (article, report, meeting notes)
-writing-email: drafting or improving professional emails and messages
-writing-creative: short stories, poems or dialogue with constraints
-editing-grammar: correcting grammar and improving style of a pasted paragraph
+summarize: summarizing a long pasted text (article, report, meeting notes) [chat]
+writing-email: drafting or improving professional emails and messages [chat]
+writing-creative: short stories, poems or dialogue with constraints [chat]
+editing-grammar: correcting grammar and improving style of a pasted paragraph [chat]
 translation: translating text between English and another language with nuance
 advice-personal: practical personal advice: planning, habits, decisions
 finance-personal: personal finance questions: budgets, loans, saving

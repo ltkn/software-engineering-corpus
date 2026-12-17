@@ -270,3 +270,15 @@ Acceptance: bash 5.3's command substitution that runs in the current shell (the 
 Goal: Our provisioning scripts behave differently on new Ubuntu releases that ship the Rust-based coreutils.
 Context: A script that works on Ubuntu 24.04 fails on a newer release: one ls option is not accepted and a sort with locale settings produces a different order. Some servers use GNU coreutils, some uutils.
 Acceptance: how to tell which implementation is installed, sticking to POSIX or widely supported options, setting LC_ALL for deterministic sorting, a CI matrix that runs the scripts on both, how to install GNU coreutils where needed, and reporting incompatibilities upstream.
+
+---
+
+Goal: Make a backup script that is safe for file names with spaces and for an interrupted run.
+Context: The script loops over find output, copies each directory into a dated archive, and removes older archives after a successful copy. A file named with a newline breaks the loop, and pressing Ctrl-C during the copy leaves a partial archive that the next run picks as complete. The script runs from cron as root, so a wrong deletion removes another team's archive. The archive names sort by date.
+Acceptance: read paths with find -print0 and read -d, set IFS only where needed, quote every expansion, write the archive to a temporary name and rename after success, and trap EXIT, INT and TERM to clean up; test with spaces, a newline, and a killed copy.
+
+---
+
+Goal: Make a log summary script fail loudly when the input is malformed.
+Context: The script reads JSON log lines from a file and prints a per-route count. Invalid JSON is skipped, and when the file is empty the pipeline treats the empty output as a success. The team only notices the missing data when a dashboard shows zero traffic during an incident. The script runs in a cron job that mails any output, and a batch can contain a header line before the JSON. The exit code is what the caller checks.
+Acceptance: count skipped lines and print them to stderr, exit non-zero when no valid line is found, distinguish an empty file from a malformed one, and add a fixture for both cases; print the count on stdout only when at least one line parsed.

@@ -354,3 +354,15 @@ Investigation: Read the release manifest, the version source and the signer. The
 Decisions: Upload the binary first, verify its hash, then write the manifest atomically; sign the manifest; keep the previous two releases; never overwrite an existing version.
 Verification: A test job serves the manifest only after the object is complete; a device test downloads, verifies the signature and hash, and rejects a truncated image.
 Outcome: A release is either fully visible or absent; devices never see a partial OTA image.
+
+---
+
+Goal: Let a GitHub Actions workflow deploy with a short-lived cloud role instead of a stored key.
+Context: The workflow runs on a push to main, builds an image, and pushes it to a registry. The current job stores an access key as a repository secret, and a fork pull request could read that secret if a workflow change is merged. The cloud provider supports OIDC federation for this repository with a subject claim, and the registry needs a separate token. The deploy job runs after the test job in the same workflow.
+Acceptance: grant id-token write and contents read only, assume the role with the repository and branch condition, keep the secret out of the build environment, and pin every action to a commit; a negative test where a pull request run gets no token.
+
+---
+
+Goal: Review a Terraform plan that would replace a production database.
+Context: A module change adds a parameter to a database instance, and the plan shows a replacement because the field is immutable. The change looks small in the diff, and the plan output is long, so the reviewer only checks the resource count. The state is stored in a bucket with locking, and an apply during business hours would take the database offline. The team has a saved plan flow but the hotfix path runs apply directly.
+Acceptance: read the replace actions and the reason, check for a create-before-destroy and a snapshot before apply, compare the plan against a saved plan file, and split the change so data moves separately; a policy check that rejects a replace of a stateful resource without an approval label.

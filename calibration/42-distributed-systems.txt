@@ -151,3 +151,15 @@ Acceptance: when share groups fit versus classic consumer groups, the share cons
 Goal: Decide whether to build the checkout saga on a durable execution engine instead of our own state machine.
 Context: Our hand-written saga persists state in Postgres, polls for timeouts and has had bugs in compensation retries. A team proposes Temporal or a similar workflow engine.
 Acceptance: what durable execution provides (persisted workflow state, retries, timers, visibility), the determinism rules workflow code must follow, versioning workflows already in flight, operating the engine (or paying for a hosted one), testing, and lock-in compared with keeping the current design.
+
+---
+
+Goal: Make a payment request safe to retry when the client times out.
+Context: A client posts a payment and gets a timeout, so it retries with the same idempotency key. Two server instances receive the two attempts at the same time, both find no record, both call the provider, and the customer is charged twice. The database has a unique key on the idempotency key, and the provider charges per transaction. The client retries after two seconds and the provider takes three seconds to answer.
+Acceptance: insert the key in progress before calling the provider, with a unique constraint that lets one request win, return the stored response for a replay with the same body, reject a reused key with a different body, and test two concurrent attempts; a provider stub counts exactly one call.
+
+---
+
+Goal: Stop a retry storm when a downstream service slows down.
+Context: A service calls an inventory API with three retries and no jitter, eight worker threads, and a 2-second timeout. The API slows to 3 seconds and every thread retries at the same moment, so the load triples and the API stays slow. The call path has no deadline carried from the caller, so a request can wait eight seconds. The inventory API also serves reads that are not idempotent when a reservation is in progress.
+Acceptance: retry only idempotent calls with exponential backoff and full jitter, carry a deadline from the caller and stop when it expires, set a retry budget per client, and open a circuit breaker after a failure ratio; a test with a slow stub that counts calls and a deadline.

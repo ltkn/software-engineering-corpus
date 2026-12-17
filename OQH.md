@@ -118,7 +118,7 @@ If the run stops, run the same command again. Answers, agent sessions and finish
 
 ## Score and compare
 
-The score stage writes `~/oqup/ppl-<quant>.json` with pooled perplexity and per-file perplexity for every `eval/heldout-written-*.txt` (SE, Spring, Vue, Rust/embedded, ESP32/mesh, transit, reasoning) and the run's `heldout/heldout-<group>.txt`. `results.py` uses heldout PPL and agent eval; lower PPL is better. Compare the written-SE PPL freely across runs; compare each run's own heldout conversations only within that run. For agent eval, uses the same tasks/samples/efforts as the generator and compares task by task; differences under ~10 points are noise on 56 sessions.
+The score stage writes `~/oqup/ppl-<quant>.json` with pooled perplexity and per-file perplexity for every `eval/heldout-written-*.txt` (SE, Spring, Vue, Rust/embedded, ESP32/mesh, transit, reasoning, general) and the run's `heldout/heldout-<group>.txt`. `results.py` uses heldout PPL and agent eval; lower PPL is better. Compare the written-SE PPL freely across runs; compare each run's own heldout conversations only within that run. For agent eval, uses the same tasks/samples/efforts as the generator and compares task by task; differences under ~10 points are noise on 56 sessions.
 
 ## Where things go
 

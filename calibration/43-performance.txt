@@ -133,3 +133,15 @@ Acceptance: candidate causes for periodic spikes (scheduled jobs, cache expiry, 
 Goal: Reduce heap usage of our Java services with compact object headers.
 Context: Java 25. Services hold many small objects (DTOs, map entries); heap is 70% full at peak. JDK 25 made compact object headers a product option.
 Acceptance: the flag that enables it, the expected footprint and GC effect, measuring before and after with the same load, compatibility caveats, and rolling it out service by service.
+
+---
+
+Goal: Find the cause of latency spikes in an order service with the profiler.
+Context: The service reports a 99th percentile of 4.2 seconds on a request that usually takes 90 milliseconds, and the spikes follow garbage collection pauses. The heap dump shows a large cache of parsed JSON that is never evicted. The service runs on Java 25 and records JFR only for CPU by default, so the pauses are missing from the recording. The team can reproduce the spike with a replay of production traffic.
+Acceptance: turn on JFR allocation and GC events, run async-profiler with the wall-clock and allocation modes, compare the flame graph before and after a bounded cache, and record the pause and the allocation rate; a benchmark that runs the request for ten minutes.
+
+---
+
+Goal: Write a load test whose thresholds pass only when the service is healthy.
+Context: The team runs a fixed-rate test at 200 requests per second for one minute. The service handles the first 30 seconds while its caches warm, and the run passes or fails on a cold start. The threshold on the average latency hides a tail that the on-call engineer sees in production. The test also runs against a shared staging environment with other jobs on the same database.
+Acceptance: ramp the rate in stages and discard the warmup, set thresholds on p95 and p99 with a minimum request count, add a threshold on the error rate, and store the raw metrics for comparison between runs; a test that fails when one dependency adds 300 milliseconds.

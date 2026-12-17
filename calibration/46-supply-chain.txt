@@ -139,3 +139,15 @@ Acceptance: checking lockfiles and build logs against the published list of bad 
 Goal: Set up our process for vulnerability and incident reporting under the EU Cyber Resilience Act.
 Context: We sell a device and its companion app in the EU. Since 11 September 2026, manufacturers must report actively exploited vulnerabilities and severe incidents through ENISA's single reporting platform.
 Acceptance: what triggers a report, the deadlines (early warning within 24 hours of becoming aware, a notification within 72 hours, a final report within 14 days after a fix or mitigation is available), who decides and who submits, the information to have ready, how this coexists with GDPR breach notification, and a rehearsal; reviewed with legal counsel.
+
+---
+
+Goal: Review a dependency update that adds a new transitive package.
+Context: A Dependabot pull request bumps a parser library by two patch versions, and the lockfile diff shows one new package with an install script. The lockfile is committed and the CI runs with the frozen lock. The package is not named in any policy and its repository has no signed release for the new version. The update fixes a denial-of-service report that the team has tracked for a week.
+Acceptance: read the lockfile diff for new packages and install scripts, check the registry metadata and the repository provenance, decide whether the package is allowed, run the test suite with the update, and pin the version in the manifest; a reviewer should leave the reason in the pull request.
+
+---
+
+Goal: Verify a release artifact before a production deploy.
+Context: The release pipeline signs the image with cosign and writes a SLSA provenance attestation. The deploy job checks the signature against the current public key but not the digest of the image or the provenance source. A key rotation left the old key in the job, and the last build used it. The deploy job can run on a tag pushed by a maintainer or by the release bot.
+Acceptance: verify the signature by digest, check that the provenance names this repository and commit, fail when the key is not in the trusted set, keep the verification log, and rotate the key with a short overlap; a test with an artifact signed by the retired key.

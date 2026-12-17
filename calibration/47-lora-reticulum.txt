@@ -176,3 +176,15 @@ Acceptance: configuring Git to clone or fetch from the rns:// remote with the pr
 Goal: Run interoperability tests between our Reticulum software and the Python reference in CI.
 Context: We maintain a Rust node based on rns-rs and a Python application. rns-rs tests byte-exact conformance vectors generated from Python, runs live interop tests against several pinned Python Reticulum versions, and has a Docker end-to-end matrix (chain, mesh and star topologies).
 Acceptance: pinning the Python versions to test against, a job that starts a Python node and a Rust node and checks announces, path discovery, links and resource transfer between them, Docker topologies for multi-hop cases, and failing the build on any interop regression.
+
+---
+
+Goal: Size a solar LoRa sensor node so its battery survives a week without sun.
+Context: The node wakes every ten minutes, sends a 24-byte payload at SF10 and bandwidth 125 kHz, and sleeps the rest of the time. The battery is 1200 mAh and the regulator quiescent current is not in the datasheet the team used. The EU868 band limits the duty cycle to 1 percent, and the first field test drained the battery in three days. The board also runs a GPS fix at dawn for the time sync.
+Acceptance: compute the airtime from the spreading factor, bandwidth, coding rate and preamble, budget the sleep and wake currents, stay under the duty cycle, and measure the actual current for one wake cycle; a table for SF9 to SF12 with the expected days per charge.
+
+---
+
+Goal: Make a Reticulum node discover a peer on a multi-hop network after a restart.
+Context: Two nodes run Reticulum over separate TCP interfaces, and one restarts behind a transport node. The app sends a message before the announce has propagated, so the destination is unknown and the message is dropped. The app has no retry and the path table is empty after the restart. The peer's destination hash is derived from its identity, so it stays the same between boots.
+Acceptance: wait for a path response or retry with backoff, request the path before sending, handle a known-destination failure, and keep the destination hash stable across restarts; a test with two local instances and a transport node that asserts delivery after the peer starts.
