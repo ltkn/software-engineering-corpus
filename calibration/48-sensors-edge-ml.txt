@@ -211,3 +211,21 @@ Acceptance: sampling only when the radio is idle, a simple RC or EMA filter on v
 Goal: Add watchdog supervision to a sensor task that can hang on a bus transaction.
 Context: An ESP32-C6 task reads three sensors and publishes every 10 seconds. A stuck I2C transaction currently leaves the task blocked until the watchdog reboots the whole device.
 Acceptance: the task watchdog subscription and timeout, per-transaction timeouts, how to feed the watchdog only after a successful loop, a recovery path that reinitializes the bus, and a test that a simulated hang is logged before reset.
+
+---
+
+Goal: Convert a 10 kOhm NTC thermistor's ADC reading and detect a broken sensor.
+Context: a battery probe on an ADC pin with a series resistor; an open or shorted sensor reads at the rail and must not stall the loop.
+Acceptance: convert with the beta equation from the divider voltage, the reference voltage and the series resistor; treat a reading near zero and near full scale as a fault, reject out-of-range samples, and report a fault after three bad reads in a row; a test replays a table.
+
+---
+
+Goal: Estimate the speed of a passing object from a 24 GHz Doppler radar.
+Context: the module outputs an intermediate-frequency signal sampled at 10 kHz, and the MCU has no DSP library.
+Acceptance: window 1024 samples with a Hann window, run an FFT, take the peak bin above a noise floor, convert the frequency to speed with the radar wavelength, and state the range and the error; a test on a recorded sample.
+
+---
+
+Goal: Filter a noisy gas-sensor stream without delaying an alarm.
+Context: a sensor is sampled at 10 Hz with single-sample spikes, and an alarm must react within one second.
+Acceptance: a median of the last five samples removes a single-sample spike, a moving average smooths the rest, and the filter adds no more than its stated delay; a test with one spike and one step.

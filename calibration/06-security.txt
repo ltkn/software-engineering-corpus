@@ -452,3 +452,15 @@ Vulnerable pattern: read the coupon usage, compare against the cap, insert the u
 Why it fails: two concurrent requests both pass the check because neither has committed its use yet, and both insert. The invariant "one use per customer" was enforced by a sequence of statements rather than by the database, and the database does not know it was supposed to be a promise.
 Remediation: express the invariant where it can actually be held — a unique constraint on (coupon, customer) so the second insert fails; or an atomic conditional update (`UPDATE … WHERE uses < cap`) whose affected-row count decides the outcome; or an explicit lock on the parent row when the check is complex. Evaluation must happen at commit time, not at request arrival. Assessment technique is 08 kind 9, the architectural framing is 19.
 Regression control: a concurrency test firing the same request N times against one coupon asserts exactly one accepted use and a specific rejection for the rest, and every check-then-act pattern in the codebase is either backed by a constraint or listed by name in the review checklist.
+
+---
+
+Concept (authorization at request time, not at token issue): A user can hold different permissions in different tenants, while a bearer token carries one union of them. The active tenant arrives in a request header and is checked for membership only. A gate that reads the token's union while the request acts on the header's tenant lets a user with permission in one tenant act in another. Decide each permission at request time for the pair (user, active tenant); bind the active tenant before the authorization filter; cache the lookup briefly and evict it when membership changes. | Fail-closed detail: leave the union claim unmapped to authorities, so a plain hasAuthority gate denies instead of widening.
+
+---
+
+Concept (match security filters on the parsed path): Security filters and rate limiters match the parsed, normalized request path through a path-pattern matcher, never the raw request URI or a plain string equality. Encoded spellings and matrix parameters reach the same handler, so a raw matcher lets /login, /lo%67in and /login;x=1 land in different allow lists or rate-limit buckets. Dot segments are resolved by the HTTP connector before filters run and are not this layer's job. | Verification: test all three spellings against the same chain and the same bucket.
+
+---
+
+Concept (rate-limit sign-in by account and by client address): Throttle sign-in and sensitive actions with two keys: the account and the client address taken from the trusted proxy chain. Reserve quota before checking the credential and refund it on success, so failed attempts count; reject over the limit with 429 and Retry-After. | Pitfalls: trusting a forwarded-for header from an untrusted hop lets a client pick a fresh bucket each attempt; a fixed window across several instances needs shared storage or sticky routing.

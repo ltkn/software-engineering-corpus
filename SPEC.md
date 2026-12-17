@@ -1164,6 +1164,26 @@ Boundaries: radio links are 47; firmware frameworks are 33/35/36; privacy law is
 
 ---
 
+## Scope: 50-transit-gtfs.txt
+
+Purpose: the GTFS and real-time transit reference — static timetables, trip updates, live departure boards, service alerts and feed operation. Task-first like 32–48; the domain is the author's live transit board backend and frontend.
+
+Content, 5 kinds:
+
+1. GTFS static model — routes, trips, stop_times, stops and calendars; trip identity on (trip id, start date); service-day arithmetic crossing midnight; time zones.
+2. Real-time feeds — protobuf trip updates; stop_time_update semantics (delay propagates forward, skip and cancel, no update); assigned stop ids mapped to static stops for platforms.
+3. Board merge and status — scheduled and real-time rows merged, deduplicated, delayed, canceled or departed; staleness and fallback to the static timetable.
+4. Service alerts — informed entities, line-segment matching, shared-station ambiguity, resolved expiry windows.
+5. Feed operation — polling interval, conditional requests with ETag and 304, bounded cache, body limits, TLS, timeouts, backoff, key handling and recorded-snapshot tests.
+
+Shape per block: Goal → Context (feed, versions, constraints) → Acceptance (how a correct answer is checked, usually a replayable fixture). Reference is optional.
+
+Budget: task-first, 14 blocks, est ~1.1k tokens, share 3.5%. Added 2026-12-17 with the platform, auth, PostgreSQL and embedded pattern blocks; shares moved from 10/11/12/13/16/17/35 to fund it.
+
+Boundaries: HTTP API design is 14, Vue and TanStack state are 16/17, PostgreSQL habits are 12.
+
+---
+
 ## Status
 Reasoning pass (2026-10-07), measured before and after by `scripts/reasoning_report.py`, which is now the instrument for this claim. Before, at `6098af6`: of 1410 blocks, 548 carried at least one reasoning mark (a killed hypothesis, competing hypotheses held against each other, a test chosen for its differing predictions, a named dead end, a sanity check, stated uncertainty, a question that had to go to a person) but only **4 carried three or more**, and 21 blocks exceeded 2000 characters. The corpus therefore showed the *result* of reasoning in 39% of blocks and the *process* in 0.3%, which is the shape that survives badly: the vocabulary is there, the trace is not, and a model at 4 bits keeps the fluent conclusion and drops the search.
 

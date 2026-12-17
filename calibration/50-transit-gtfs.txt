@@ -1,0 +1,81 @@
+Goal: Merge a static timetable and a real-time feed into one live departure board.
+Context: Static GTFS tables (routes, trips, stop_times, stops) plus a protobuf real-time trip-update feed. The board shows the next departures for one station with scheduled time, estimate and platform.
+Acceptance: every row has a scheduled time, an estimated time from the latest matching update (a delay carries forward to later stops until another update changes it), a platform only when the feed assigns one, and an explicit no-realtime marker rather than a guessed platform; a skipped stop is removed from the board.
+
+---
+
+Goal: Match a real-time trip update to its static trip.
+Context: Feeds identify a trip by trip id, route id and start date, and the same train number can run twice on one route in a day.
+Acceptance: match on (trip id, start date), fall back to (route, start time, direction) only when that is ambiguous, never match on route and clock alone; a test with two trips on one route at 08:00 and 08:05 that keeps them apart.
+
+---
+
+Goal: Decide whether a saved train can be found in the timetable by its saved time.
+Context: A user saved a train with the times shown on a board; the timetable varies by day by a few minutes and one saved time is an hour off.
+Acceptance: do not identify a train by comparing saved clock times to the feed; keep the route code and the two stop ids, resolve the trip from those keys and show the live time; a fixture where the saved 08:23 matches neither the 08:21 nor the 08:29 day.
+
+---
+
+Goal: Resolve a platform from a stop-time update.
+Context: Some real-time feeds put the platform on the stop-time update, others only assign a static stop id whose stop row holds the platform code.
+Acceptance: look up the assigned stop in the static stops, read its platform code, compare platform codes case-insensitively without leading zeros, and show an em dash when neither source has one; a test where the assigned stop maps to platform 3.
+
+---
+
+Goal: Place a service alert on the line segment it affects.
+Context: The disruption feed returns alerts with informed entities (route, trip, stop) and free text naming a station or a line segment; some tags are noisy.
+Acceptance: keep alerts for the affected routes, drop those that name another line only, and label an alert that names a station shared by two lines as may affect this line; a fixture with one on-line alert and one unrelated alert.
+
+---
+
+Goal: Poll a real-time feed without hammering the server.
+Context: The feed refreshes every 30 seconds and allows a modest request rate; a browser board is open for hours.
+Acceptance: one conditional request per interval with If-None-Match, a 304 keeps the previous body and the board, the body is cached for at most the feed's stated limit, and errors back off; a test with a fake clock and one 304.
+
+---
+
+Goal: Survive a truncated or invalid real-time response.
+Context: The response body may be cut mid-message, carry an unknown enum value, or be an HTML error page from a proxy.
+Acceptance: cap the body size before parsing, reject content that is not the protobuf message, ignore unknown enum values, keep the last good data with its age, and never crash the board; a fixture with a truncated body and an HTML 502 page.
+
+---
+
+Goal: Propagate a delay through a trip from one stop-time update.
+Context: A trip update gives new times for a few stops; the board may show a stop that has no update of its own.
+Acceptance: carry the delay forward to later stops, never backward to earlier stops, stop at a skip or cancel relationship, and use the scheduled time when no update applies; a test with an update at stop 3 read at stop 5.
+
+---
+
+Goal: Handle a service day that crosses midnight.
+Context: A 23:50 departure arrives at 00:25 the next day; some timetables write the arrival as 24:25.
+Acceptance: keep times as seconds from noon minus 12 hours on the service date, compare trips on the service date, and format with the calendar date; never parse a timetable time with Date.parse or mix two time zones; a test with a 23:50 departure and a 00:25 arrival.
+
+---
+
+Goal: Deduplicate trip updates before building the board.
+Context: The feed can carry several updates for the same trip and start date, and static data has one stop row per stop sequence.
+Acceptance: key rows by (trip id, start date, stop sequence), keep the newest update, show a trip at most once, and drop a canceled trip; a fixture with two updates for one trip and one canceled trip.
+
+---
+
+Goal: Derive a train's live status from the timetable and updates.
+Context: The board labels each row on time, delayed, canceled or departed; an update may be missing for a canceled trip.
+Acceptance: canceled when the update says canceled, delayed when the propagated delay passes a stated threshold, departed after the estimated time, on time otherwise; a test for each state.
+
+---
+
+Goal: Save a train by its line and its two stops, not by its number alone.
+Context: A manager saves the trains they work; the same train number runs on different routes on the same day.
+Acceptance: store the route code, the boarding and alighting stop ids and a per-customer day template, then resolve today's trip from those keys; a test where one train number maps to two routes in one day.
+
+---
+
+Goal: Test the board merge against recorded feed snapshots.
+Context: The feed changes constantly and is remote; the parser and merge are pure functions.
+Acceptance: commit a recorded protobuf snapshot and the expected board rows, replay with a fixed clock, and assert times, platforms, delays and order; a golden fixture with one delayed and one canceled train.
+
+---
+
+Goal: Keep the board honest when the real-time feed is stale.
+Context: The feed has not refreshed for ten minutes and the timetable is still valid.
+Acceptance: show the data's age, keep the last known times marked updated N min ago, fall back to the timetable with a scheduled source label, and never show more precision than the source; a test with a stale feed and with no feed.

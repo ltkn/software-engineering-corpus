@@ -685,3 +685,40 @@ Acceptance: typed defineModel declarations, defineProps/defineEmits, modifier ha
 Goal: Keep a Vue list interactive while a background refresh is running.
 Context: A table of 200 rows is refetched every 30 seconds; a full-page loading spinner clears the table and loses focus. The user must be able to keep reading and open a row.
 Acceptance: distinguishing initial loading from background refresh, preserving row key identity, not replacing the array reference unnecessarily, aria-live announcements, an error banner with retry, and a test that focus survives a refresh.
+
+---
+
+Goal: Keep sign-in and CSRF handling in one fetch wrapper.
+Wiring:
+async function api<T>(path: string, init?: RequestInit): Promise<T> {
+  const r = await fetch(path, { credentials: "include", ...init });
+  if (r.status === 401) { openSignIn(); throw new ApiError(r.status); }
+  if (r.status === 403) { await refreshCsrf(); return retryOnce(path, init); }
+  if (!r.ok) throw new ApiError(r.status);
+  return r.json() as Promise<T>;
+}
+Why: every feature needs the same redirect on 401 and the same one-time retry after a CSRF refresh; one wrapper keeps those rules out of pages.
+Pitfall: inline fetch calls drift into different 401 flows; the retry must run at most once per call.
+Verification: a composable test with a mocked fetch asserts one retry after 403.
+
+---
+
+Goal: Pause a live board's polling while the tab is hidden.
+Wiring:
+const visible = ref(!document.hidden);
+useEventListener(document, "visibilitychange", () => (visible.value = !document.hidden));
+useQuery({ queryKey: boardKeys.stop(id), queryFn: ({ signal }) => getBoard(id, signal),
+  refetchInterval: computed(() => (visible.value ? 15_000 : false)), placeholderData: keepPreviousData });
+Why: a hidden tab polls for nothing; pausing the interval and refetching on focus keeps the board current without wasted requests.
+Pitfall: polling without visibility awareness burns battery and quota; pass the abort signal so a late response cannot land.
+Verification: a test with fake timers and a visibility mock counts requests while hidden.
+
+---
+
+Goal: Expire a resolved disruption banner after a fixed window.
+Wiring:
+const shown = computed(() => alerts.value.filter(
+  a => a.resolvedAt === undefined || Date.now() - a.resolvedAt < 2 * 60 * 60 * 1000));
+Why: a resolved alert must disappear after a stated window rather than at reload; keep the server's resolved timestamp and count from it, not from a client flag.
+Pitfall: storing seen in localStorage hides a new alert on the same line; key it by alert id.
+Verification: a test at plus one hour and plus three hours.

@@ -740,3 +740,39 @@ Acceptance: what virtual threads change, why bounding concurrency still matters,
 Goal: Test a Spring Security 7 rule that denies access when an endpoint has no @Access annotation.
 Context: The app uses a custom AuthorizationManager; a new endpoint was added without an annotation and shipped open. A test should fail the build when a handler has no explicit rule.
 Acceptance: an ApplicationContext or MockMvc test that scans handler methods, the fallback deny rule, how to permit intentionally public endpoints, the difference between authenticated and authorized, and a test that a missing annotation fails with the handler name.
+
+---
+
+Goal: Authorize an operator action against the request's active tenant.
+Context: A user belongs to several tenants; each request names one active tenant in a header, and the token carries the union of the user's permissions across all tenants.
+Wiring: a filter checks membership and binds the active tenant before the authorization filter; each gate calls an authorization manager that checks the permission for the pair (user, active tenant), cached briefly and evicted on membership change.
+Why: the active tenant is chosen per request, so gating on the token's union lets a user with permission in one tenant act in another.
+Pitfall: mapping a permissions claim to authorities makes hasAuthority gate on the union; leave it unmapped so a plain gate fails closed.
+Verification: a test that grants manage in tenant A, sends tenant B, and expects 403.
+
+---
+
+Goal: Bind every security chain to a host and end with a catch-all.
+Context: One application serves an operator host, a customer host and an auth host; every path must pass through exactly one chain.
+Wiring: each chain's matcher combines host and path and uses the parsed path; the last chain claims every remaining path on the known hosts and answers 404; every new surface gets its own chain ordered before the catch-all.
+Why: a chain that matches only a path, or a raw request URI, can disagree with the dispatcher on encoded paths; a path on an unclaimed host reaches a controller with no filter.
+Pitfall: a path-only chain matches the encoded spelling of another host's path; add a wrong-host test expecting 404.
+Verification: an encoded-path test and a wrong-host test for every new surface.
+
+---
+
+Goal: Write after a commit without losing the write.
+Context: A transactional event listener runs after commit to update a status row; application pools use autoCommit=false and the committed connection is still bound to the thread.
+Wiring: in the AFTER_COMMIT listener, run the update in a TransactionTemplate with PROPAGATION_REQUIRES_NEW; do not reuse the bound connection.
+Why: a REQUIRED template joins the already-committed connection and the write is rolled back when the connection returns to the pool, with no error.
+Pitfall: the row keeps its old value while the listener logs success; plan an end-to-end test of the column, not just the listener.
+Verification: a test commits an order, runs the listener, and asserts the status column in a new transaction.
+
+---
+
+Goal: Bind integration test servers to loopback and cap their pools.
+Context: A full test suite starts random ports and each test context opens its own database pools against one server.
+Wiring: set server.address=127.0.0.1 in test properties, and cap every pool at 2 connections in dynamic properties.
+Why: a wildcard bind can be handed a port already held on loopback by another listener, and default pools exhaust the server's connection slots after a few contexts.
+Pitfall: a foreign protocol error on a random port is a port collision, not an application failure; check the listener before suspecting the app.
+Verification: lsof the port on a failure, and a test that starts two contexts without a connection error.

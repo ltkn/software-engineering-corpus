@@ -359,3 +359,31 @@ class RefundOwnershipTest {
 Why this level: the matrix turns the authorization policy into an executable specification — five principals times five states in one method, each cell naming the exact status. A reviewer extends the matrix instead of debating prose; a new route copies the matrix shape or the review fails. The test reads as arrange (fixed tenant and order ids), act (one httpStatus call), assert (named status) with no mocks of the policy itself.
 Anti-pattern: one happy-path test ("owner can read own profile") leaving stranger, cross-tenant, and anonymous paths untested; or mocking the service to return the status the test then asserts, which proves the wiring but not the rule.
 Verification: the suite runs in milliseconds with no Spring context; removing the ownership check fails red with expected: <403> but was: <200> on the stranger row, then green after the fix; uncovered-matrix lint fails the build when a new action lacks its row.
+
+---
+
+What to test: Schema invariants that unit tests cannot see - row-level security policies, column grants, foreign-key indexes and the migration history.
+Minimal example: a test reads pg_policy, pg_class.relacl, pg_attribute.attacl and pg_index, then asserts one policy per command, an explicit column grant for every writable column, and an index on every referencing foreign-key column; failures list the table and the column.
+Why this level: a policy or a grant is effective only for the role and command that runs it; a catalog test catches the missing grant that a review cannot see.
+Verification: a test run as the non-owner role asserts the affected row count, not only the catalog.
+
+---
+
+What to test: A suite of random-port integration tests started in one run.
+Minimal example: set server.address=127.0.0.1 in test properties and cap every pool at 2 connections; assert the suite passes twice in a row on one database.
+Why this level: a wildcard bind can be handed a port already held on loopback by another listener, and default pools exhaust the server's connection slots after a few contexts.
+Verification: lsof the port on a failure and treat a foreign protocol error as a collision, not an app bug.
+
+---
+
+What to test: A single API client wrapper against a mock service worker.
+Minimal example: msw handlers return 401 and then 200; a Vitest test asserts the client opens sign-in, retries once after a 403 with the refreshed header, and returns the parsed body on 200; vue-tsc runs in the same command.
+Why this level: the redirect and retry rules live in the wrapper and the page; component tests with a stubbed fetch miss the header replay and the retry cap.
+Verification: the suite runs with the type check and the same handlers as development.
+
+---
+
+What to test: A prompt, prompt version and schema version in an LLM analysis pipeline against a frozen golden set.
+Minimal example: a set of decisions with human-checked answers per topic and a script that runs the current prompt and schema version at fixed settings, then reports agreement per version; a new version is scored on the same set, never on a fresh sample.
+Why this level: a change to a prompt or a schema silently moves the metric; a frozen set and a version column make a result reproducible and comparable.
+Verification: re-running the same version and set reproduces the score, and a stored failed attempt keeps its error text and is counted in the report.

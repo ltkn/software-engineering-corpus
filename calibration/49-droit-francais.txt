@@ -205,3 +205,15 @@ Acceptance: la convention d'honoraires obligatoire (article 10 de la loi du 31 d
 Goal: Fais une fiche de vocabulaire juridique de la succession et du partage pour un développeur qui construit un outil d'analyse de décisions.
 Context: Il doit classer automatiquement des décisions de cours d'appel et confond souvent indivision, partage, licitation, liquidation, rapport, réduction et récompense.
 Acceptance: une définition courte et exacte de chaque terme avec l'article du code civil ou du code de procédure civile qui le fonde, un exemple de phrase où il apparaît dans un dispositif, et les pièges de classement (liquidation du régime matrimonial du défunt avant le partage, indivision entre concubins, divorce rangé sous le même intitulé).
+
+---
+
+Goal: Extraire d'une décision de justice les données utiles au suivi d'un dossier : juridiction, date, parties, dispositif, montants et délais.
+Context: on colle un extrait réel ou réaliste d'un jugement ou d'un arrêt ; les montants et les délais figurent parfois dans les motifs plutôt que dans le dispositif.
+Acceptance: un objet JSON aux champs fixes, les montants en euros et les délais en jours, null quand un champ est absent, et un test sur un extrait dont le délai de recours n'apparaît que dans les motifs.
+
+---
+
+Goal: Trier dans un lot de décisions celles qui portent sur un thème et celles qui ne font que le mentionner.
+Context: un tag de thème est bruité : des affaires de divorce classées en succession, des ordonnances de radiation.
+Acceptance: lire le dispositif et les prétentions, écarter les décisions purement procédurales, justifier chaque inclusion et exclusion, et un test avec une décision de divorce mal classée et une ordonnance de radiation.

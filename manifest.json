@@ -2,8 +2,8 @@
  "schema": 1,
  "bundle": {
   "target_tokens": "200k-250k weighted",
-  "blocks_counted": 2238,
-  "unweighted_estimate": "~280.9k est of 2157 counted blocks (bytes/5.5 pre-check; 2026-11-11 added the task-first files 32-48 and task-first blocks in 20-observability, refreshed the same day against 2025-2026 releases; these blocks are prompts for oQ-T generation rather than calibration text; ~1063.1k as sum(tokens x weight))",
+  "blocks_counted": 2293,
+  "unweighted_estimate": "~280.9k est of 2157 counted blocks (bytes/5.5 pre-check; 2026-11-11 added the task-first files 32-48 and task-first blocks in 20-observability, refreshed the same day against 2025-2026 releases; these blocks are prompts for oQ-T generation rather than calibration text; ~1063.1k as sum(tokens x weight)); 2026-12-17 added 50-transit-gtfs and the platform, auth, PostgreSQL and embedded pattern blocks",
   "eval": [
    "eval/heldout-written-se.txt"
   ]
@@ -41,14 +41,14 @@
   },
   {
    "id": "06-security",
-   "blocks": 56,
-   "tokens": "est ~7.9k (pre-check 42.3 KB, ~141/block, 2026-10-07)",
+   "blocks": 59,
+   "tokens": "est ~8.2k (pre-check 44.1 KB, ~139/block, 2026-12-17)",
    "share": 3.5
   },
   {
    "id": "07-auth-oidc-oauth",
-   "blocks": 57,
-   "tokens": "est ~12.6k (pre-check 67.4 KB, ~220/block, 2026-10-07)",
+   "blocks": 61,
+   "tokens": "est ~13.1k (pre-check 70.4 KB, ~215/block, 2026-12-17)",
    "share": 5.0
   },
   {
@@ -67,25 +67,25 @@
    "id": "10-java",
    "blocks": 82,
    "tokens": "est ~12.9k (pre-check 69.3 KB, ~157/block, 2026-11-14)",
-   "share": 8.0
+   "share": 7.5
   },
   {
    "id": "11-spring",
-   "blocks": 73,
-   "tokens": "est ~9.6k (pre-check 51.8 KB, ~139/block, 2026-11-14)",
-   "share": 8.0
+   "blocks": 77,
+   "tokens": "est ~10.6k (pre-check 57.0 KB, ~138/block, 2026-12-17)",
+   "share": 7.5
   },
   {
    "id": "12-postgresql",
-   "blocks": 72,
-   "tokens": "est ~10.6k (pre-check 56.9 KB, ~149/block, 2026-10-08)",
-   "share": 6.0
+   "blocks": 79,
+   "tokens": "est ~11.6k (pre-check 62.2 KB, ~147/block, 2026-12-17)",
+   "share": 5.5
   },
   {
    "id": "13-kafka",
    "blocks": 56,
    "tokens": "est ~7.4k (pre-check 39.8 KB, ~135/block, 2026-10-09)",
-   "share": 4.5
+   "share": 4.0
   },
   {
    "id": "14-http-api",
@@ -101,20 +101,20 @@
   },
   {
    "id": "16-vue",
-   "blocks": 61,
-   "tokens": "est ~9.0k (pre-check 48.6 KB, ~156/block, 2026-10-08)",
-   "share": 4.5
-  },
-  {
-   "id": "17-tanstack",
-   "blocks": 56,
-   "tokens": "est ~8.3k (pre-check 44.6 KB, ~157/block, 2026-10-08)",
+   "blocks": 64,
+   "tokens": "est ~9.7k (pre-check 52.0 KB, ~151/block, 2026-12-17)",
    "share": 4.0
   },
   {
+   "id": "17-tanstack",
+   "blocks": 58,
+   "tokens": "est ~8.9k (pre-check 47.5 KB, ~153/block, 2026-12-17)",
+   "share": 3.5
+  },
+  {
    "id": "18-testing",
-   "blocks": 43,
-   "tokens": "est ~5.1k (pre-check 27.6 KB, ~120/block, 2026-10-08)",
+   "blocks": 47,
+   "tokens": "est ~5.6k (pre-check 30.0 KB, ~119/block, 2026-12-17)",
    "share": 3.0
   },
   {
@@ -215,14 +215,14 @@
   },
   {
    "id": "35-rust-embedded",
-   "blocks": 40,
-   "tokens": "est ~2.9k (pre-check 15.7 KB, ~81/block, 2026-11-11)",
-   "share": 4.0
+   "blocks": 44,
+   "tokens": "est ~3.6k (pre-check 19.2 KB, ~81/block, 2026-12-17)",
+   "share": 3.5
   },
   {
    "id": "36-esp-idf",
-   "blocks": 47,
-   "tokens": "est ~3.2k (pre-check 17.3 KB, ~83/block, 2026-11-11)",
+   "blocks": 52,
+   "tokens": "est ~4.4k (pre-check 23.7 KB, ~85/block, 2026-12-17)",
    "share": 5.0
   },
   {
@@ -293,15 +293,21 @@
   },
   {
    "id": "48-sensors-edge-ml",
-   "blocks": 36,
-   "tokens": "est ~2.4k (pre-check 12.9 KB, ~80/block, 2026-11-11)",
+   "blocks": 39,
+   "tokens": "est ~3.2k (pre-check 17.1 KB, ~82/block, 2026-12-17)",
    "share": 4.0
   },
   {
    "id": "49-droit-francais",
-   "blocks": 35,
-   "tokens": "est ~4.7k (pre-check 25.5 KB, task-first prompts in French, 2026-12-03); prompt group legal, not corpus",
+   "blocks": 37,
+   "tokens": "est ~4.9k (pre-check 26.5 KB, task-first prompts in French, 2026-12-17); prompt group legal, not corpus",
    "share": 3.0
+  },
+  {
+   "id": "50-transit-gtfs",
+   "blocks": 14,
+   "tokens": "est ~1.1k (pre-check 5.9 KB, ~78/block, 2026-12-17)",
+   "share": 3.5
   }
  ],
  "ledger": "populate at implementation: one entry per baseline {name, version, status, as-of, source}. Stamped now: MITRE ATT&CK Enterprise v19.2 {status: current, as-of: 2026-10-07, source: attack.mitre.org} \u2014 the technique-ID vocabulary for 31 and 08.",

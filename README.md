@@ -8,7 +8,7 @@ The pipeline is oQh v2 only. oQ-T and the M3 scorer were removed; the old branch
 
 ## Corpus
 
-49 UTF-8 `.txt` files: the core stack and reasoning/security files 01–31, the task-first domains 32–48, and French law 49. The default generation mix is `corpus=47,agent=21,legal=15,generic=13,broad=4`; agent sessions are included in the calibration bundle and long documents. All files are filled; see `SPEC.md` for per-file scope and actuals.
+50 UTF-8 `.txt` files: the core stack and reasoning/security files 01–31, the task-first domains 32–48 and 50, and French law 49. The default generation mix is `corpus=47,agent=21,legal=15,generic=13,broad=4`; agent sessions are included in the calibration bundle and long documents. All files are filled; see `SPEC.md` for per-file scope and actuals.
 
 ```text
 calibration/
@@ -32,7 +32,8 @@ calibration/
 ├── 46-supply-chain.txt
 ├── 47-lora-reticulum.txt
 ├── 48-sensors-edge-ml.txt
-└── 49-droit-francais.txt
+├── 49-droit-francais.txt
+└── 50-transit-gtfs.txt
 ```
 
 Format: plain blocks separated by blank-line `---` blank-line. No frontmatter or headings in `.txt`. Mix per file: real code, why-explanations, bad→diagnosis→fix, short agent traces. No secrets.
@@ -40,6 +41,8 @@ Format: plain blocks separated by blank-line `---` blank-line. No frontmatter or
 Security is cross-cutting: `11` (@PreAuthorize, ownership, JWT, CSRF/CORS), `12` (roles/GRANT/RLS, SECURITY DEFINER, search_path, params), `13` (TLS/SASL/ACLs), `16` (XSS, token storage, CSP), `14` (BOLA/BFLA, auth, SSRF, resource limits). `21` spans Linux, Docker, Nginx, CI/CD, K8s. `31` is the attacker's side of the same estate; `06` keeps the mechanism, `08` keeps the probe.
 
 French law is the second domain: `49-droit-francais` (task-first prompts in French), `seeds/legal.txt`, and real and fictional decisions analysed with the prompts in `legal/prompts/` make the `legal` group, 15% of the default mix. Real decisions are local exports and never enter the repository.
+
+Live transit is the task-first domain `50-transit-gtfs`: static GTFS timetables merged with a protobuf real-time feed into a departure board, platform resolution from assigned stops, delay propagation and cancellation, service alerts, feed polling and staleness, and the board's own data model. The platform patterns (tenant-scoped authorization, host-bound security chains, CSRF token transport, column grants and RLS, structured tasks), the embedded patterns (bounded event delivery, config-to-Rust generation, signed OTA and rollback, provisioning) and the LLM analysis patterns are spread over `06`, `07`, `11`, `12`, `16`, `17`, `18`, `35`, `36` and `48`.
 
 Weights (default): ~65–70% stack, ~20% thinking (01–05), ~10% finance+anchor. The security band (06–09 plus 31) holds 18%, with `31` funded inside the band: 06 3.5, 07 5.0, 08 3.5, 09 3.0, 31 3.0. A weight scales how many answers a file's prompts get; the generation budget sets the volume. Block counts and weights live in `manifest.json`.
 
@@ -65,7 +68,7 @@ Weights (default): ~65–70% stack, ~20% thinking (01–05), ~10% finance+anchor
 ├── agent_tasks/   # 44 coding-agent tasks and their Docker sandbox images
 ├── eval/          # independent written heldouts: SE, Spring, Vue, Rust/embedded and ESP32/mesh
 ├── models/        # one profile per model: architecture, official repo, request and template settings
-├── manifest.json  # blocks and sampling shares per corpus file (2,238 blocks)
+├── manifest.json  # blocks and sampling shares per corpus file (2,293 blocks)
 ├── OQH.md         # oQh v2 pipeline: setup, calibration, run, options, troubleshooting
 ├── PREP_PLAN.md   # design of the on-policy calibration data
 ├── SPEC.md        # agreed scope per file

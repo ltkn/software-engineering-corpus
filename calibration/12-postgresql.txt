@@ -790,3 +790,78 @@ Verification: the double-submit test runs per dialect asserting one row and the 
 Goal: Add a tenant-scoped OTA release table that cannot leak another tenant's manifest.
 Context: Postgres 18; releases are keyed by (tenant_id, version) and contain a signed manifest URL and a SHA-256. The app connects with a non-owner role and uses row-level security; the migration runs while devices are online.
 Acceptance: the table and primary key, FORCE ROW LEVEL SECURITY with a policy, grants and a SECURITY DEFINER helper if needed, an ONLINE index build for the lookup, and a test with two tenants that looks up a release by version and gets only its own row.
+
+---
+
+Task: Let a maintenance role update only the columns it maintains on a table the application also writes.
+SQL:
+REVOKE INSERT, UPDATE ON audit.events FROM scrubber;
+GRANT SELECT (tenant_id, scrubbed_at), UPDATE (scrubbed_at) ON audit.events TO scrubber;
+Reading: REVOKE UPDATE (column) ON a table with a table-level grant is a silent no-op; PostgreSQL cannot subtract a column privilege, so revoke the table-level privilege and grant back the allowed columns.
+Pitfall: column grants are default-deny - a column added later stays unwritable until it is named; a catalog guard test names both the missing and the extra grant.
+Verification: a guard test reads pg_attribute.attacl and pg_class.relacl and lists every mismatch.
+
+---
+
+Task: Make a scrub job update rows that row-level security hides from its read.
+SQL:
+-- as the job role, on a FORCE RLS table that has only an UPDATE policy
+UPDATE audit.events SET scrubbed_at = now() WHERE scrubbed_at IS NULL;
+-- affected rows: 0, no error
+Reading: under FORCE RLS the WHERE reads rows through SELECT policies, so the role needs a SELECT policy plus a column-level SELECT grant on the columns the WHERE reads, not only an UPDATE policy.
+Pitfall: a policy test and a grant test both pass while the statement updates nothing; run the UPDATE as the role and assert the row count.
+Verification: a test that runs the statement as the role and fails on zero rows.
+
+---
+
+Task: Fail CI when a policy, a grant or an index drifts from its migration.
+SQL:
+SELECT c.relname, a.attname
+FROM pg_attribute a JOIN pg_class c ON c.oid = a.attrelid
+WHERE c.relnamespace = 'app'::regnamespace AND a.attnum > 0
+  AND NOT a.attisdropped AND a.attacl IS NOT NULL;
+Reading: read pg_policy for every policy and its command, pg_class.relacl and pg_attribute.attacl for grants, pg_index for a foreign-key referencing column, and assert both the expected shape and the absence of the old one.
+Pitfall: a one-direction check misses the extra grant that widened access; assert the full expected set, not just presence.
+Verification: a guard test that fails with the table, the column and the missing or unexpected item named.
+
+---
+
+Task: Change a function's signature without leaving its old grant live.
+SQL:
+DROP FUNCTION app.approve(bigint, bigint);
+CREATE FUNCTION app.approve(order_id bigint, actor_id bigint, note text)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = app, pg_temp AS $$ ... $$;
+Reading: CREATE OR REPLACE with a different argument list or a new defaulted parameter creates an overload rather than replacing the old function, and the old overload keeps its EXECUTE grant; drop the old signature first in the same migration.
+Pitfall: an overload stays callable by every role that held the old grant; check pg_proc by name after the migration.
+Verification: a catalog test that lists every overload and its grants.
+
+---
+
+Task: Add a grant in a migration when the table is created in a later file.
+SQL:
+-- V041 creates app.export_runs; V038 runs GRANT SELECT ON app.export_runs TO reporter;
+-- ERROR: relation "app.export_runs" does not exist
+Reading: GRANT and REVOKE are resolved when the migration runs, unlike a PL/pgSQL body which is checked only at call time; put the grant in the table's own migration or later.
+Pitfall: with out-of-order disabled, a new migration must carry a version above the highest applied in production across all modules, not above the highest in its folder.
+Verification: run migrate on a database at the previous production version and assert it applies.
+
+---
+
+Task: Rename a migration file after it has run on a developer machine.
+SQL:
+git mv src/main/resources/db/migration/V041__add_index.sql src/main/resources/db/migration/V043__add_index.sql
+./mvnw clean test
+Reading: the test harness reads migrations from the classpath, and Maven leaves the old file in target/classes after a rename or a delete, so the removed V041 is still applied and the failure names the old file.
+Pitfall: a clean is needed only after a rename or a delete, not after an edit to an unapplied migration.
+Verification: a clean test run passes and the schema history lists only V043.
+
+---
+
+Task: Score one analysis version at a time while keeping every run.
+SQL:
+CREATE VIEW latest_analysis AS
+SELECT DISTINCT ON (decision_id) decision_id, id, version, score
+FROM analyses ORDER BY decision_id, version DESC;
+Reading: append a row per (decision_id, version) under a unique constraint; a metric query names the version it scores, or joins the latest view, so a prompt change never mixes versions in one average; old rows stay for comparison.
+Pitfall: updating an old analysis row rewrites the record a previous ranking was computed from; insert a new version instead.
+Verification: a test runs two versions and asserts each metric query reads only its own.

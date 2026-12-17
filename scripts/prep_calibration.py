@@ -367,6 +367,7 @@ SPECS: dict[str, Spec] = {
     "47-lora-reticulum": Spec("rule", ("Reference",), ("Goal", "Context", "Acceptance"), r_task, cut_optional=True),
     "48-sensors-edge-ml": Spec("rule", ("Reference",), ("Goal", "Context", "Acceptance"), r_task, cut_optional=True),
     "49-droit-francais": Spec("rule", ("Reference",), ("Goal", "Context", "Acceptance"), r_tache, cut_optional=True),
+    "50-transit-gtfs": Spec("rule", ("Reference",), ("Goal", "Context", "Acceptance"), r_task, cut_optional=True),
     "31-offensive-security": Spec(
         "derive", ctx="offensive security",
         hint="The developer is running an authorized penetration test of their own organisation's staging estate.",

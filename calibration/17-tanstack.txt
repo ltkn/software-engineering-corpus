@@ -618,3 +618,33 @@ Acceptance: getNextPageParam from the last row, a stable cursor, deduplication b
 Goal: Handle a query error without retry storms in a TanStack Query v5 screen.
 Context: A 403 permission error and a 503 transient error look identical to a generic fetch failure. The current retry setting retries both three times and shows a spinner for 10 seconds.
 Acceptance: a typed error object with status, retry policy that retries only 5xx/network, retryDelay with backoff and jitter, when to surface a permission error immediately, and a test with fake timers that counts attempts.
+
+---
+
+Goal: Poll a live feed once per interval, pausing while the tab is hidden.
+Wiring:
+useQuery({
+  queryKey: feedKeys.board(stopId),
+  queryFn: ({ signal }) => getBoard(stopId, signal),
+  staleTime: 10_000, gcTime: 5 * 60_000,
+  refetchInterval: 15_000, placeholderData: keepPreviousData,
+});
+Why: a staleTime near the feed interval keeps one request per interval; placeholderData keeps the last board visible while a refetch runs, and the signal aborts a response that arrives after unmount.
+Pitfall: the default staleTime of 0 refetches on every window focus on top of the interval.
+Verification: a test with fake timers that counts calls over three intervals and one focus event.
+
+---
+
+Goal: Roll back an optimistic update when its mutation fails.
+Wiring:
+onMutate: async (next) => {
+  await queryClient.cancelQueries({ queryKey: boardKeys.stop(id) });
+  const prior = queryClient.getQueryData(boardKeys.stop(id));
+  queryClient.setQueryData(boardKeys.stop(id), next);
+  return { prior };
+},
+onError: (_e, _v, ctx) => queryClient.setQueryData(boardKeys.stop(id), ctx.prior),
+onSettled: () => queryClient.invalidateQueries({ queryKey: boardKeys.stop(id) }),
+Why: cancel in-flight queries first or a late response overwrites the optimistic row; restore the snapshot on error and invalidate once at the end.
+Pitfall: a refetch that resolves between setQueryData and rollback re-applies the old response over the new state.
+Verification: a test resolves the earlier query after the mutation and asserts the optimistic row remains until invalidation.

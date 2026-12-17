@@ -240,3 +240,27 @@ Acceptance: the executor and spawner setup, GPIO input pull-up and debounce, Tim
 Goal: Debug a no_std binary that links but prints nothing over defmt/RTT.
 Context: probe-rs flash and run succeed, but no log output appears. The firmware uses defmt and panic-probe on an ESP32-C6.
 Acceptance: the defmt linker section and probe-rs RTT configuration, the correct ELF loaded, the panic handler, log level filters, a minimal blinking test, and how to tell a reset loop from a missing logger.
+
+---
+
+Goal: Deliver events to components without allocating and report losses.
+Context: a no_std firmware with a fixed set of subscribers, where a full queue must not block the producer and the capacity is known at compile time.
+Acceptance: a bounded queue with a const generic capacity; a push returns a result or increments a dropped counter when full; the receiver drains without allocating; a test fills the queue and asserts the counter and the delivered order.
+
+---
+
+Goal: Move a device configuration from a host YAML file into generated Rust data.
+Context: the schema lives in YAML validated on the host, and the firmware is compiled from Rust with no YAML parser linked in.
+Acceptance: a host tool rejects duplicate keys, unknown fields, and inputs over the size and depth limits, generates constants and a schema version in a file under OUT_DIR, and the firmware includes it; escaping tests for strings; a configuration id is never an authorization token.
+
+---
+
+Goal: Model shared hardware access as a capability passed by value.
+Context: two drivers share one I2C bus and one power pin; the firmware is no_std and keeps unsafe only in the thin HAL layer.
+Acceptance: the bus is created once and each driver receives a handle carrying the bus and its own address; a driver never touches the bus directly; host tests substitute a recording bus and assert the transaction order.
+
+---
+
+Goal: Recover from a torn write during first-boot provisioning.
+Context: a device stores a server address and credentials in flash, and power can fail between two writes.
+Acceptance: one versioned record holds both values with a checksum; boot verifies the checksum, fails closed on a partial record, and starts the authenticated provisioning path without opening an unauthenticated access point; a test replays a torn record.

@@ -621,3 +621,19 @@ Validation: pepper purpose separated per use with distinct env names; version co
 Failure: UA compared as raw strings in the app tier where a minor version bump logs out a fleet, or binding invalidated on first mismatch so one attacker probe logs out the victim and hides the theft.
 Remediation: keep hashed binding with version, fail the request not the session, and alert on cross-UA reuse of one session id.
 Regression test: replay a session cookie with a different User-Agent and assert 401 with the session still live, and rotate the UA pepper asserting old sessions still verify until expiry.
+
+---
+
+Concept (CSRF for a single-page client): The default session-backed CSRF repository keeps the token in the HTTP session and sets no cookie. A client that cannot read a cookie set by another host fetches the token from a GET endpoint that returns the header name and value in the body, then replays that header on every write; the endpoint sits behind the login chain and returns the token for the current session. | Same-origin gotcha: a same-origin GET carries no Origin header because browsers send Origin only on cross-origin requests and on methods other than GET and HEAD, so an origin guard must accept Sec-Fetch-Site: same-origin, which scripts cannot set, when Origin is absent, and keep rejecting cross-origin or signal-free requests. | Verification: an integration test sends no Origin plus Sec-Fetch-Site: same-origin, not a hand-set Origin header.
+
+---
+
+Concept (one-time tokens, magic links and password-reset tokens): Generate a random token of at least 128 bits, store only a keyed hash over the token and a server-side pepper, and send the plaintext once in the link. Consume it with one conditional update that matches the row id, the hash, an unused state and an unexpired deadline, then mark it used, so two concurrent redemptions cannot both succeed. Keep a pepper version column: verify old tokens with the version they were issued under, and issue new tokens under the current pepper, so rotation needs no migration of live links. | Verification: tests redeem a token twice concurrently, redeem after expiry, and rotate the pepper while an old token is still live.
+
+---
+
+Concept (WebAuthn credential and challenge storage): Store each credential's id, public key, signature counter and transports, with a unique (tenant_id, credential_id) pair, and store challenges with a hash, an expiry of 60 to 120 seconds and a one-use flag that is deleted or marked used on verification. The registration challenge row has a nullable customer id because registration happens before the customer row exists, and its tenant is derived from the customer when present, otherwise taken from the session. | Framework fit: Spring Security 7 ships WebAuthn support, so write only the storage adapter for the schema and configure the relying-party id and allowed origins per host. | Verification: a decreasing signature counter is rejected and replaying a consumed challenge fails.
+
+---
+
+Concept (authorization-code replay): When an authorization code is presented twice, revoke the tokens issued from its first redemption and reject the second exchange with invalid_grant. Keep the code's consumed state in the same transaction that issues the tokens, backed by a unique key on the code identifier, because a lookup followed by an insert lets two parallel exchanges both succeed. | Per-client token settings: time-to-live and refresh-token reuse policy belong to the registered client, not the server default; a client that needs rotating refresh tokens sets its own. | Verification: a concurrency test with two parallel exchanges, asserting one token pair and one revocation.
